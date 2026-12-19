@@ -26,6 +26,7 @@ export function App() {
   const [selectedCluster, setSelectedCluster] = useState<number | null>(null);
   const [humanFixableOnly, setHumanFixableOnly] = useState(true);
   const [priorityFrontPuzzle, setPriorityFrontPuzzle] = useState<Puzzle | null>(null);
+  const [customDrill, setCustomDrill] = useState<{ label: string; puzzles: Puzzle[] } | null>(null);
   const [aiConfig, setAiConfig] = useState<AIConfig>(() => loadAIConfig());
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -52,6 +53,17 @@ export function App() {
   }, [puzzles]);
 
   const dojoQueue = useMemo(() => {
+    if (customDrill) {
+      const filtered = humanFixableOnly
+        ? customDrill.puzzles.filter((p) => p.maia_human_spots_best >= 0.55)
+        : customDrill.puzzles;
+      const list = filtered.length > 0 ? filtered : customDrill.puzzles;
+      if (priorityFrontPuzzle) {
+        return [priorityFrontPuzzle, ...list.filter((p) => p.id !== priorityFrontPuzzle.id)];
+      }
+      return list;
+    }
+
     const base = buildDojoQueue(puzzles, reviews, {
       mode: dojoMode,
       clusterId: selectedCluster,
@@ -63,9 +75,10 @@ export function App() {
     return base;
     // Intentionally keep queue stable while solving until mode/cluster/filter/jump changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [puzzles, dojoMode, selectedCluster, humanFixableOnly, priorityFrontPuzzle]);
+  }, [puzzles, dojoMode, selectedCluster, humanFixableOnly, priorityFrontPuzzle, customDrill]);
 
   const handleStartBlocked = (clusterId: number) => {
+    setCustomDrill(null);
     setPriorityFrontPuzzle(null);
     setDojoMode('blocked');
     setSelectedCluster(clusterId);
@@ -73,13 +86,27 @@ export function App() {
   };
 
   const handleStartBlindFsrs = () => {
+    setCustomDrill(null);
     setPriorityFrontPuzzle(null);
     setDojoMode('blind_fsrs');
     setSelectedCluster(null);
     setTab('dojo');
   };
 
+  const handleStartCustomDrill = (
+    label: string,
+    filteredPuzzles: Puzzle[],
+    startPuzzle?: Puzzle
+  ) => {
+    setCustomDrill({ label, puzzles: filteredPuzzles });
+    setPriorityFrontPuzzle(startPuzzle ?? null);
+    setDojoMode('blocked');
+    setSelectedCluster(null);
+    setTab('dojo');
+  };
+
   const handleJumpToPuzzle = (target: Puzzle) => {
+    setCustomDrill(null);
     setDojoMode('blocked');
     setSelectedCluster(target.cluster_id);
     setPriorityFrontPuzzle(target);
@@ -174,6 +201,7 @@ export function App() {
             reviews={reviews}
             aiConfig={aiConfig}
             humanFixableOnly={humanFixableOnly}
+            customQueueLabel={customDrill?.label ?? null}
             onToggleHumanFixable={() => setHumanFixableOnly((v) => !v)}
             onRecordReview={handleRecordReview}
             onJumpToPuzzle={handleJumpToPuzzle}
@@ -186,6 +214,7 @@ export function App() {
             patterns={patterns}
             puzzles={puzzles}
             onStartBlocked={handleStartBlocked}
+            onStartCustomDrill={handleStartCustomDrill}
           />
         )}
       </main>
