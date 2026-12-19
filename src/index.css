@@ -2,78 +2,128 @@
 
 @layer base {
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #0b0e14;
-    color: #f1f5f9;
+    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+    font-weight: 600;
+    background-color: #0d111a;
+    color: #f6efe2;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Cinzel', Georgia, serif;
+    font-weight: 900;
+    letter-spacing: 0.015em;
+  }
+
+  .font-hand {
+    font-family: 'Caveat', cursive;
+    font-weight: 700;
+    letter-spacing: 0.02em;
   }
 
   .font-mono-chess {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-weight: 700;
   }
 }
 
-/* Paid-tier Dark Slate & Emerald Chessground Theme */
+/* Moonlit Castle Glass Surfaces */
+.castle-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(20, 26, 40, 0.84) 0%,
+    rgba(13, 17, 28, 0.88) 100%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(243, 198, 105, 0.22);
+  box-shadow:
+    0 12px 32px rgba(4, 7, 14, 0.55),
+    inset 0 1px 0 rgba(255, 241, 208, 0.08);
+}
+
+.castle-glass-strong {
+  background: linear-gradient(
+    145deg,
+    rgba(23, 29, 44, 0.9) 0%,
+    rgba(12, 16, 26, 0.93) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(243, 198, 105, 0.3);
+  box-shadow:
+    0 18px 44px rgba(3, 6, 12, 0.65),
+    inset 0 1px 0 rgba(255, 241, 208, 0.12);
+}
+
+.lantern-glow {
+  box-shadow:
+    0 0 22px rgba(243, 198, 105, 0.25),
+    0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* Moonlit Stone & Lantern Gold Chessground Theme */
 .dojo-board-wrap .cg-wrap {
   width: 100%;
   height: 100%;
 }
 
 .dojo-board-wrap cg-board {
-  background-color: #242c3c !important;
+  background-color: #272f40 !important;
   background-image: conic-gradient(
-    #323e54 90deg,
-    #1f2636 90deg 180deg,
-    #323e54 180deg 270deg,
-    #1f2636 270deg
+    #404a61 90deg,
+    #232938 90deg 180deg,
+    #404a61 180deg 270deg,
+    #232938 270deg
   ) !important;
   background-size: 25% 25% !important;
   border-radius: 6px;
 }
 
 .dojo-board-wrap cg-board square.last-move {
-  background-color: rgba(16, 185, 129, 0.28) !important;
+  background-color: rgba(243, 198, 105, 0.34) !important;
 }
 
 .dojo-board-wrap cg-board square.selected {
-  background-color: rgba(56, 189, 248, 0.4) !important;
+  background-color: rgba(132, 204, 22, 0.42) !important;
 }
 
 .dojo-board-wrap cg-board square.move-dest {
-  background: radial-gradient(rgba(16, 185, 129, 0.55) 20%, rgba(0, 0, 0, 0) 22%) !important;
+  background: radial-gradient(rgba(243, 198, 105, 0.72) 21%, rgba(0, 0, 0, 0) 23%) !important;
 }
 
 .dojo-board-wrap cg-board square.oc.move-dest {
-  background: radial-gradient(transparent 0%, transparent 78%, rgba(16, 185, 129, 0.5) 80%) !important;
+  background: radial-gradient(transparent 0%, transparent 76%, rgba(243, 198, 105, 0.68) 80%) !important;
 }
 
 .dojo-board-wrap cg-board square.check {
   background: radial-gradient(
     ellipse at center,
-    rgba(244, 63, 94, 0.85) 0%,
-    rgba(225, 29, 72, 0.45) 55%,
+    rgba(220, 38, 38, 0.9) 0%,
+    rgba(153, 27, 27, 0.5) 55%,
     rgba(0, 0, 0, 0) 85%
   ) !important;
 }
 
 .dojo-board-wrap coords {
-  color: rgba(148, 163, 184, 0.65) !important;
+  color: rgba(243, 198, 105, 0.78) !important;
   font-family: 'JetBrains Mono', monospace !important;
   font-size: 10px !important;
-  font-weight: 600 !important;
+  font-weight: 800 !important;
 }
 
 /* Scrollbar polish */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0e14;
+  background: rgba(13, 17, 26, 0.8);
 }
 ::-webkit-scrollbar-thumb {
-  background: #232b3b;
+  background: rgba(243, 198, 105, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: rgba(243, 198, 105, 0.52);
 }

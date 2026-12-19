@@ -4,6 +4,7 @@ import { ArchetypeGrid } from './components/ArchetypeGrid';
 import { PatternDojo } from './components/PatternDojo';
 import { AutopsyView } from './components/AutopsyView';
 import { SettingsModal } from './components/SettingsModal';
+import { SnowfallCanvas } from './components/SnowfallCanvas';
 import {
   clearLocalReviews,
   loadInitialDataset,
@@ -124,122 +125,150 @@ export function App() {
     saveReviewRecord(record);
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0B0E14] flex flex-col items-center justify-center gap-3 text-slate-300">
-        <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
-        <p className="font-mono-chess text-xs text-slate-400">Loading 2,885 personalized pattern drills...</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-[#0B0E14] text-slate-100 flex flex-col">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0B0E14]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-          <button
-            onClick={() => setTab('archetypes')}
-            className="flex items-center gap-2.5 cursor-pointer"
-          >
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-black text-base shadow-lg shadow-emerald-500/20">
-              ♞
-            </div>
-            <div className="text-left leading-tight">
-              <div className="text-sm font-bold tracking-tight text-white">PatternDojo</div>
-              <div className="font-mono-chess text-[10px] text-emerald-400">
-                850-Game Neural Autopsy
-              </div>
-            </div>
-          </button>
-
-          <nav className="flex items-center gap-1 bg-[#131824] p-1 rounded-xl border border-slate-800/80">
-            {(
-              [
-                ['archetypes', 'Archetypes', LayoutGrid],
-                ['dojo', 'Dojo', Swords],
-                ['autopsy', 'Autopsy', BarChart3],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  tab === id
-                    ? 'bg-emerald-500 text-slate-950 shadow'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </nav>
-
-          <button
-            onClick={() => setSettingsOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#131824] border border-slate-800 hover:border-slate-700 text-xs text-slate-300 cursor-pointer"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">AI & Sync</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-        {tab === 'archetypes' && (
-          <ArchetypeGrid
-            patterns={patterns}
-            puzzles={puzzles}
-            reviews={reviews}
-            onStartBlocked={handleStartBlocked}
-            onStartBlindFsrs={handleStartBlindFsrs}
-            onStartCustomDrill={handleStartCustomDrill}
-          />
-        )}
-
-        {tab === 'dojo' && (
-          <PatternDojo
-            mode={dojoMode}
-            queue={dojoQueue}
-            allPuzzlesMap={puzzlesMap}
-            patternsMap={patternsMap}
-            reviews={reviews}
-            aiConfig={aiConfig}
-            humanFixableOnly={humanFixableOnly}
-            customQueueLabel={customDrill?.label ?? null}
-            onToggleHumanFixable={() => setHumanFixableOnly((v) => !v)}
-            onRecordReview={handleRecordReview}
-            onJumpToPuzzle={handleJumpToPuzzle}
-            onBackToDashboard={() => setTab('archetypes')}
-          />
-        )}
-
-        {tab === 'autopsy' && (
-          <AutopsyView
-            patterns={patterns}
-            puzzles={puzzles}
-            onStartBlocked={handleStartBlocked}
-            onStartCustomDrill={handleStartCustomDrill}
-          />
-        )}
-      </main>
-
-      <SettingsModal
-        open={settingsOpen}
-        aiConfig={aiConfig}
-        dataSource={dataSource}
-        onSaveAI={(cfg) => {
-          setAiConfig(cfg);
-          saveAIConfig(cfg);
-        }}
-        onResetProgress={() => {
-          clearLocalReviews();
-          setReviews({});
-        }}
-        onClose={() => setSettingsOpen(false)}
+    <div className="relative min-h-screen text-[#F6EFE2] flex flex-col">
+      {/* Fixed Moonlit Castle Background */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url('/images/castle-bg.jpg')" }}
       />
+      {/* Subtle Twilight Vignette so text & boards pop while keeping castle, moon & lantern visible */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-0 bg-gradient-to-b from-[#0A0E17]/60 via-[#0D121F]/48 to-[#090C14]/78"
+      />
+
+      {/* Continuous Falling Snow Overlay */}
+      <SnowfallCanvas />
+
+      {loading ? (
+        <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
+          <img
+            src="/images/knight-logo.png"
+            alt="GhodaBKL.com Knight"
+            className="w-24 h-24 object-contain drop-shadow-[0_0_24px_rgba(243,198,105,0.45)] animate-pulse"
+          />
+          <h1 className="font-display text-2xl font-black text-[#FFF7E6]">GhodaBKL.com</h1>
+          <p className="font-hand text-xl text-[#F3C669]">
+            Summoning 2,885 personalized pattern drills...
+          </p>
+        </div>
+      ) : (
+        <div className="relative z-10 flex flex-col min-h-screen">
+          {/* Top Navbar */}
+          <header className="sticky top-0 z-30 border-b border-[#F3C669]/25 bg-[#0D121E]/80 backdrop-blur-md shadow-lg shadow-black/40">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+              <button
+                onClick={() => setTab('archetypes')}
+                className="flex items-center gap-3 cursor-pointer group"
+              >
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#1C2438] to-[#0D111C] border border-[#F3C669]/55 p-1 flex items-center justify-center shadow-lg shadow-black/50 group-hover:scale-105 transition-transform">
+                  <img
+                    src="/images/knight-logo.png"
+                    alt="GhodaBKL.com Logo"
+                    className="w-full h-full object-contain drop-shadow"
+                  />
+                </div>
+                <div className="text-left leading-tight">
+                  <div className="font-display text-lg sm:text-xl font-black tracking-wide text-[#FFF7E6] group-hover:text-[#F3C669] transition-colors">
+                    GhodaBKL<span className="text-[#F3C669]">.com</span>
+                  </div>
+                  <div className="font-hand text-sm text-[#D8CEBC] -mt-0.5">
+                    850-Game Moonlit Blunder Dojo
+                  </div>
+                </div>
+              </button>
+
+              <nav className="flex items-center gap-1 bg-[#0A0E18]/85 p-1 rounded-xl border border-[#F3C669]/25">
+                {(
+                  [
+                    ['archetypes', 'Archetypes', LayoutGrid],
+                    ['dojo', 'Dojo', Swords],
+                    ['autopsy', 'Autopsy', BarChart3],
+                  ] as const
+                ).map(([id, label, Icon]) => (
+                  <button
+                    key={id}
+                    onClick={() => setTab(id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-black tracking-wide transition-all cursor-pointer ${
+                      tab === id
+                        ? 'bg-gradient-to-r from-[#E6B34B] to-[#F3C669] text-[#121622] shadow'
+                        : 'text-[#D8CEBC] hover:text-[#FFF7E6]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 stroke-[2.5]" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </nav>
+
+              <button
+                onClick={() => setSettingsOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A0E18]/85 border border-[#F3C669]/30 hover:border-[#F3C669]/70 text-xs font-extrabold text-[#FFF7E6] cursor-pointer transition-colors"
+              >
+                <Settings className="w-3.5 h-3.5 text-[#F3C669]" />
+                <span className="hidden sm:inline">AI & Sync</span>
+              </button>
+            </div>
+          </header>
+
+          {/* Main Content */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+            {tab === 'archetypes' && (
+              <ArchetypeGrid
+                patterns={patterns}
+                puzzles={puzzles}
+                reviews={reviews}
+                onStartBlocked={handleStartBlocked}
+                onStartBlindFsrs={handleStartBlindFsrs}
+                onStartCustomDrill={handleStartCustomDrill}
+              />
+            )}
+
+            {tab === 'dojo' && (
+              <PatternDojo
+                mode={dojoMode}
+                queue={dojoQueue}
+                allPuzzlesMap={puzzlesMap}
+                patternsMap={patternsMap}
+                reviews={reviews}
+                aiConfig={aiConfig}
+                humanFixableOnly={humanFixableOnly}
+                customQueueLabel={customDrill?.label ?? null}
+                onToggleHumanFixable={() => setHumanFixableOnly((v) => !v)}
+                onRecordReview={handleRecordReview}
+                onJumpToPuzzle={handleJumpToPuzzle}
+                onBackToDashboard={() => setTab('archetypes')}
+              />
+            )}
+
+            {tab === 'autopsy' && (
+              <AutopsyView
+                patterns={patterns}
+                puzzles={puzzles}
+                onStartBlocked={handleStartBlocked}
+                onStartCustomDrill={handleStartCustomDrill}
+              />
+            )}
+          </main>
+
+          <SettingsModal
+            open={settingsOpen}
+            aiConfig={aiConfig}
+            dataSource={dataSource}
+            onSaveAI={(cfg) => {
+              setAiConfig(cfg);
+              saveAIConfig(cfg);
+            }}
+            onResetProgress={() => {
+              clearLocalReviews();
+              setReviews({});
+            }}
+            onClose={() => setSettingsOpen(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }

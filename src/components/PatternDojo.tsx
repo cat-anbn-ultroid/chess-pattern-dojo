@@ -94,12 +94,10 @@ export function PatternDojo({
   const puzzle = queue[idx] || queue[0];
   const pattern = puzzle ? patternsMap.get(puzzle.cluster_id) : undefined;
 
-  // Reset when queue root changes
   useEffect(() => {
     setIdx(0);
   }, [queue]);
 
-  // Reset board state on puzzle change (0ms transition)
   useEffect(() => {
     if (!puzzle) return;
     setDisplayFen(puzzle.fen);
@@ -116,7 +114,6 @@ export function PatternDojo({
     startMsRef.current = Date.now();
     setElapsedSec(0);
 
-    // Kick off non-blocking browser Stockfish WASM eval for the smooth Eval Bar
     stockfishEngine.analyze(puzzle.fen, 13, (ev) => {
       setEngineEval(ev);
     });
@@ -126,7 +123,6 @@ export function PatternDojo({
     };
   }, [puzzle?.id]);
 
-  // Live solve stopwatch (stops when solved)
   useEffect(() => {
     if (status === 'solved') return;
     const t = setInterval(() => {
@@ -135,7 +131,6 @@ export function PatternDojo({
     return () => clearInterval(t);
   }, [status, puzzle?.id]);
 
-  // Fetch grounded AI Coach explanation automatically once solved or at Hint Tier 3
   useEffect(() => {
     if (!puzzle) return;
     if (status !== 'solved' && hintTier < 3) return;
@@ -216,13 +211,13 @@ export function PatternDojo({
 
   if (!puzzle) {
     return (
-      <div className="rounded-xl bg-[#131824] border border-slate-800 p-10 text-center">
-        <p className="text-slate-300">No puzzles matched this filter.</p>
+      <div className="rounded-2xl castle-glass p-10 text-center">
+        <p className="text-[#FFF5DD] font-bold">No puzzles matched this filter.</p>
         <button
           onClick={onBackToDashboard}
-          className="mt-4 px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 font-semibold text-sm"
+          className="mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#E6B34B] to-[#F3C669] text-[#121622] font-black text-xs tracking-wide cursor-pointer"
         >
-          Back to Archetypes
+          BACK TO ARCHETYPES
         </button>
       </div>
     );
@@ -256,7 +251,6 @@ export function PatternDojo({
       sfx.success();
       if (!hadWrongAttempt) setStreak((s) => s + 1);
     } else {
-      // Wrong move! Show feedback + auto-trigger Geometry Spotlight
       setHadWrongAttempt(true);
       setStreak(0);
       setStatus('wrong');
@@ -276,7 +270,6 @@ export function PatternDojo({
         );
       }
 
-      // Briefly animate their wrong move, then snap back to puzzle position
       setDisplayFen(chess.fen());
       setLastMove([orig, dest]);
       setTimeout(() => {
@@ -328,9 +321,6 @@ export function PatternDojo({
     setShowingBlunderDemo(false);
     setDisplayFen(puzzle.fen);
     setLastMove(undefined);
-    if (status === 'solved') {
-      // Keep solved status so user can still grade
-    }
   };
 
   const handleGradeAndNext = (grade: FsrsGrade) => {
@@ -367,46 +357,49 @@ export function PatternDojo({
   return (
     <div className="space-y-5">
       {/* Top Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#131824] border border-slate-800/90 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl castle-glass px-4 py-3">
         <div className="flex items-center gap-3">
           <button
             onClick={onBackToDashboard}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#D8CEBC] hover:text-[#F3C669] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Archetypes</span>
+            <span>ARCHETYPES</span>
           </button>
-          <span className="text-slate-700">|</span>
+          <span className="text-[#F3C669]/30">|</span>
           <span
-            className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-              mode === 'blind_fsrs'
-                ? 'bg-violet-500/15 text-violet-300 border border-violet-500/30'
-                : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+            className={`text-xs font-black px-3 py-1 rounded-full border ${
+              customQueueLabel
+                ? 'bg-[#F3C669]/20 text-[#F3C669] border-[#F3C669]/50'
+                : mode === 'blind_fsrs'
+                  ? 'bg-red-700/25 text-red-200 border-red-500/45'
+                  : 'bg-lime-500/20 text-lime-300 border-lime-400/45'
             }`}
           >
-            {customQueueLabel || (mode === 'blind_fsrs' ? 'Blind Interleaved FSRS' : 'Blocked Immersion')}
+            {customQueueLabel ||
+              (mode === 'blind_fsrs' ? 'Blind Interleaved FSRS' : 'Blocked Immersion')}
           </span>
-          <span className="text-xs font-medium text-slate-300 hidden sm:inline">
+          <span className="font-hand text-lg text-[#E5DAC4] hidden sm:inline">
             {hideArchetypeName ? 'Pattern Hidden — Spot It Cold' : pattern?.short_name}
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0B0E14] border border-slate-800 font-mono-chess text-xs text-slate-300">
-            <Clock className="w-3.5 h-3.5 text-sky-400" />
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0A0E18]/85 border border-[#F3C669]/25 font-mono-chess text-xs text-[#FFF7E6]">
+            <Clock className="w-3.5 h-3.5 text-[#F3C669]" />
             <span>{elapsedSec}s</span>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0B0E14] border border-slate-800 font-mono-chess text-xs text-amber-400">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0A0E18]/85 border border-[#F3C669]/25 font-mono-chess text-xs text-[#F3C669]">
             <span>Streak: {streak}</span>
           </div>
 
           <button
             onClick={onToggleHumanFixable}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+            className={`px-3 py-1 rounded-lg text-xs font-extrabold border transition-colors cursor-pointer ${
               humanFixableOnly
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                : 'bg-[#0B0E14] border-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-lime-500/20 border-lime-400/50 text-lime-300'
+                : 'bg-[#0A0E18]/85 border-[#F3C669]/20 text-[#B8AE9A] hover:text-white'
             }`}
             title="Filter to errors Maia-3 predicts a player +200 Elo above you catches immediately"
           >
@@ -419,7 +412,7 @@ export function PatternDojo({
               setMuted(next);
               setSoundMuted(next);
             }}
-            className="p-1.5 rounded-lg bg-[#0B0E14] border border-slate-800 text-slate-400 hover:text-white cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#0A0E18]/85 border border-[#F3C669]/25 text-[#D8CEBC] hover:text-[#F3C669] cursor-pointer"
             title={muted ? 'Unmute sounds' : 'Mute sounds'}
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -430,7 +423,7 @@ export function PatternDojo({
       {/* Main Split Stage: Board + Coaching Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Board + Action Strip */}
-        <div className="lg:col-span-7 space-y-3">
+        <div className="lg:col-span-7 space-y-3.5">
           <DojoBoard
             fen={displayFen || puzzle.fen}
             orientation={puzzle.my_color}
@@ -448,23 +441,23 @@ export function PatternDojo({
 
           {/* Board Controls */}
           <div className="max-w-[560px] mx-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 onClick={() => setSpotlightOn((s) => !s)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
                   spotlightOn
-                    ? 'bg-amber-500/20 border-amber-400/60 text-amber-300'
-                    : 'bg-[#131824] border-slate-800 text-slate-300 hover:border-slate-700'
+                    ? 'bg-[#F3C669]/25 border-[#F3C669]/75 text-[#FFF5DD]'
+                    : 'castle-glass text-[#E5DAC4] hover:border-[#F3C669]/55'
                 }`}
               >
-                {spotlightOn ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                {spotlightOn ? <Eye className="w-3.5 h-3.5 text-[#F3C669]" /> : <EyeOff className="w-3.5 h-3.5" />}
                 <span>Geometry Spotlight</span>
               </button>
 
               {status !== 'solved' && (
                 <button
                   onClick={() => setHintTier((t) => Math.min(3, t + 1) as 0 | 1 | 2 | 3)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[#131824] border border-slate-800 hover:border-sky-500/50 text-sky-300 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold castle-glass hover:border-[#F3C669]/65 text-[#F3C669] transition-colors cursor-pointer"
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
                   <span>
@@ -480,13 +473,17 @@ export function PatternDojo({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <a
                 href={chessCom.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[#81B64C]/15 border border-[#81B64C]/40 hover:bg-[#81B64C]/25 text-[#A7DB6F] transition-colors"
-                title="Open this game on Chess.com Analysis"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-lime-500/20 border border-lime-400/50 hover:bg-lime-500/30 text-lime-200 transition-colors"
+                title={
+                  chessCom.isFullGame
+                    ? `Open full Game #${puzzle.game_idx} on Chess.com Analysis`
+                    : `Open this position from Game #${puzzle.game_idx} on Chess.com Analysis`
+                }
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>Analyze on Chess.com</span>
@@ -494,7 +491,7 @@ export function PatternDojo({
 
               <button
                 onClick={handleReplayBlunder}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-red-600/20 border border-red-500/45 hover:bg-red-600/30 text-red-200 transition-colors cursor-pointer"
                 title="Watch the blunder you played in the real game + opponent's refutation"
               >
                 <Play className="w-3.5 h-3.5" />
@@ -504,7 +501,7 @@ export function PatternDojo({
               {showingBlunderDemo && (
                 <button
                   onClick={handleResetPosition}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold castle-glass hover:border-[#F3C669]/60 text-[#FFF5DD] cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset</span>
@@ -514,7 +511,7 @@ export function PatternDojo({
               {status !== 'solved' && (
                 <button
                   onClick={handleRevealSolution}
-                  className="px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  className="px-3 py-2 rounded-xl text-xs font-extrabold text-[#D8CEBC] hover:text-[#F3C669] transition-colors cursor-pointer"
                 >
                   Show Answer
                 </button>
@@ -525,79 +522,92 @@ export function PatternDojo({
 
         {/* Right: Coaching & FSRS Sidebar */}
         <div className="lg:col-span-5 space-y-4">
-          {/* Prompt / Status Banner */}
-          <div className="rounded-xl bg-[#131824] border border-slate-800/90 p-5 space-y-3">
-            <div className="flex items-center justify-between">
+          <div className="rounded-2xl castle-glass-strong p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span
-                  className={`w-3 h-3 rounded-full border ${
+                  className={`w-3.5 h-3.5 rounded-full border-2 ${
                     puzzle.my_color === 'white'
-                      ? 'bg-slate-100 border-slate-400'
-                      : 'bg-slate-900 border-slate-500'
+                      ? 'bg-[#FFF7E6] border-[#F3C669]'
+                      : 'bg-[#121622] border-[#F3C669]'
                   }`}
                 />
-                <span className="text-sm font-semibold text-white capitalize">
+                <span className="font-display text-base font-black text-[#FFF7E6] capitalize">
                   {puzzle.my_color} to move
                 </span>
               </div>
-              <a href={chessCom.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono-chess text-xs text-slate-400 hover:text-[#A7DB6F] transition-colors" title="Open game on Chess.com Analysis"><span>
-                Game #{puzzle.game_idx} · Move {Math.ceil(puzzle.ply / 2)} · {idx + 1}/{queue.length}
-              </span><ExternalLink className="w-3 h-3" /></a>
+              <a
+                href={chessCom.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono-chess text-xs text-[#D8CEBC] hover:text-lime-300 transition-colors"
+                title={
+                  chessCom.isFullGame
+                    ? 'Open full game analysis on Chess.com'
+                    : 'Open position analysis on Chess.com'
+                }
+              >
+                <span>
+                  Game #{puzzle.game_idx} · Move {Math.ceil(puzzle.ply / 2)} · {idx + 1}/{queue.length}
+                </span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
 
             {status === 'solving' && (
-              <p className="text-sm text-slate-300 leading-relaxed">
-                In your real game, you leaked <span className="font-mono-chess text-rose-400 font-semibold">-{puzzle.wdl_drop}%</span> win probability here. Find the move that saves or wins the position.
+              <p className="font-hand text-xl text-[#E5DAC4] leading-snug">
+                In your real game, you leaked{' '}
+                <span className="font-mono-chess text-base text-red-400 font-extrabold">-{puzzle.wdl_drop}%</span>{' '}
+                win probability here. Find the move that saves or wins the position.
               </p>
             )}
 
             {status === 'wrong' && (
-              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
-                <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-600/20 border border-red-500/45 text-xs font-bold text-red-100">
+                <XCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                 <span>{wrongMessage}</span>
               </div>
             )}
 
             {status === 'solved' && (
-              <div className="space-y-3">
-                <div className="flex items-start gap-2.5 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="space-y-3.5">
+                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-lime-500/15 border border-lime-400/45 text-xs text-lime-100">
+                  <CheckCircle2 className="w-4 h-4 text-lime-400 shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-semibold text-emerald-300">
+                    <div className="font-black text-sm text-lime-300">
                       Found {puzzle.best_move_san}! ({elapsedSec}s)
                     </div>
-                    <div className="mt-0.5 text-slate-300 font-mono-chess">
-                      Played: <span className="text-rose-400">{puzzle.move_played_san}</span> (-{puzzle.wdl_drop}% WDL)
+                    <div className="mt-1 text-[#E5DAC4] font-mono-chess text-xs">
+                      Played: <span className="text-red-400">{puzzle.move_played_san}</span> (-{puzzle.wdl_drop}% WDL)
                       {puzzle.refutation_san && (
                         <>
-                          {' '}· Refutation: <span className="text-amber-300">{puzzle.refutation_san}</span>
+                          {' '}· Refutation: <span className="text-[#F3C669]">{puzzle.refutation_san}</span>
                         </>
                       )}
                     </div>
                   </div>
                 </div>
 
-                {/* FSRS Spaced Repetition Grading Buttons */}
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-2 font-medium">
+                  <div className="font-hand text-base text-[#D8CEBC] mb-2">
                     Rate Recall Speed (FSRS Scheduler)
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     {(
                       [
-                        ['again', 'Again', 'bg-rose-500/15 hover:bg-rose-500/30 border-rose-500/40 text-rose-300'],
-                        ['hard', 'Hard', 'bg-amber-500/15 hover:bg-amber-500/30 border-amber-500/40 text-amber-300'],
-                        ['good', 'Good', 'bg-emerald-500/15 hover:bg-emerald-500/30 border-emerald-500/40 text-emerald-300'],
-                        ['easy', 'Easy', 'bg-sky-500/15 hover:bg-sky-500/30 border-sky-500/40 text-sky-300'],
+                        ['again', 'Again', 'bg-red-600/20 hover:bg-red-600/35 border-red-500/50 text-red-200'],
+                        ['hard', 'Hard', 'bg-[#F3C669]/20 hover:bg-[#F3C669]/35 border-[#F3C669]/50 text-[#F3C669]'],
+                        ['good', 'Good', 'bg-lime-500/20 hover:bg-lime-500/35 border-lime-400/50 text-lime-200'],
+                        ['easy', 'Easy', 'bg-sky-500/20 hover:bg-sky-500/35 border-sky-400/50 text-sky-200'],
                       ] as const
                     ).map(([grade, label, cls]) => (
                       <button
                         key={grade}
                         onClick={() => handleGradeAndNext(grade)}
-                        className={`flex flex-col items-center py-2 px-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${cls}`}
+                        className={`flex flex-col items-center py-2.5 px-1 rounded-xl border text-xs font-black transition-all cursor-pointer ${cls}`}
                       >
                         <span>{label}</span>
-                        <span className="font-mono-chess text-[10px] opacity-80 mt-0.5">
+                        <span className="font-mono-chess text-[10px] opacity-85 mt-0.5">
                           {intervals[grade]}
                         </span>
                       </button>
@@ -607,16 +617,15 @@ export function PatternDojo({
               </div>
             )}
 
-            {/* Quick Skip button if needed */}
             {status !== 'solved' && (
-              <div className="pt-1 flex items-center justify-between text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1">
-                  <Cpu className="w-3.5 h-3.5" />
+              <div className="pt-1 flex items-center justify-between text-xs text-[#A89F8D]">
+                <span className="inline-flex items-center gap-1.5 font-mono-chess text-[11px]">
+                  <Cpu className="w-3.5 h-3.5 text-[#F3C669]" />
                   {engineEval ? `Stockfish WASM d${engineEval.depth}` : 'Engine standby'}
                 </span>
                 <button
                   onClick={() => setIdx((prev) => (prev + 1) % queue.length)}
-                  className="inline-flex items-center gap-1 text-slate-400 hover:text-white cursor-pointer"
+                  className="inline-flex items-center gap-1 font-extrabold text-[#D8CEBC] hover:text-[#F3C669] cursor-pointer"
                 >
                   <span>Skip</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -625,19 +634,20 @@ export function PatternDojo({
             )}
           </div>
 
-          {/* Archetype Mental Checklist (Hidden in Blind FSRS until solved or Hint 3) */}
           {(!hideArchetypeName || hintTier >= 3) && pattern && (
-            <div className="rounded-xl bg-[#131824] border border-slate-800/90 p-4 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-amber-400 uppercase tracking-wider">
+            <div className="rounded-2xl castle-glass p-4 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-black text-[#F3C669] uppercase tracking-wider">
                 <ShieldAlert className="w-4 h-4" />
-                <span>{pattern.title}</span>
+                <span className="font-display text-sm">{pattern.title}</span>
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">{pattern.mental_checklist}</p>
+              <p className="font-hand text-lg text-[#E5DAC4] leading-snug">
+                {pattern.mental_checklist}
+              </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {puzzle.tags.map((t) => (
                   <span
                     key={t}
-                    className="font-mono-chess text-[10px] px-2 py-0.5 rounded bg-slate-800/90 text-slate-400"
+                    className="font-mono-chess text-[10px] px-2 py-0.5 rounded-md bg-[#0A0E18]/80 border border-[#F3C669]/20 text-[#D8CEBC]"
                   >
                     #{t}
                   </span>
@@ -646,16 +656,15 @@ export function PatternDojo({
             </div>
           )}
 
-          {/* Grounded AI Coach Panel */}
           {(status === 'solved' || hintTier >= 3) && (
-            <div className="rounded-xl bg-[#131824] border border-slate-800/90 p-4 space-y-2.5">
+            <div className="rounded-2xl castle-glass p-4 space-y-2.5">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-xs font-black text-lime-300 uppercase tracking-wider">
                   <Sparkles className="w-4 h-4" />
-                  <span>Grounded Coach Breakdown</span>
+                  <span className="font-display text-sm">Grounded Coach Breakdown</span>
                 </div>
                 {coachMeta && (
-                  <span className="font-mono-chess text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+                  <span className="font-mono-chess text-[10px] px-2 py-0.5 rounded-md bg-[#0A0E18]/80 border border-[#F3C669]/20 text-[#F3C669]">
                     {coachMeta}
                   </span>
                 )}
@@ -663,15 +672,15 @@ export function PatternDojo({
 
               {coachLoading ? (
                 <div className="space-y-2 animate-pulse py-2">
-                  <div className="h-3 bg-slate-800 rounded w-5/6" />
-                  <div className="h-3 bg-slate-800 rounded w-4/6" />
-                  <div className="h-3 bg-slate-800 rounded w-3/4" />
+                  <div className="h-3 bg-white/10 rounded w-5/6" />
+                  <div className="h-3 bg-white/10 rounded w-4/6" />
+                  <div className="h-3 bg-white/10 rounded w-3/4" />
                 </div>
               ) : (
-                <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
+                <div className="text-xs font-semibold text-[#E5DAC4] leading-relaxed whitespace-pre-line">
                   {coachText.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
                     part.startsWith('**') && part.endsWith('**') ? (
-                      <strong key={i} className="text-white font-semibold">
+                      <strong key={i} className="text-[#FFF7E6] font-black">
                         {part.slice(2, -2)}
                       </strong>
                     ) : (
@@ -685,7 +694,6 @@ export function PatternDojo({
         </div>
       </div>
 
-      {/* Ghost Twins Proof Strip — appears on wrong move or once solved */}
       {(status === 'wrong' || status === 'solved') && ghostTwins.length > 0 && (
         <GhostTwinsStrip
           twins={ghostTwins}

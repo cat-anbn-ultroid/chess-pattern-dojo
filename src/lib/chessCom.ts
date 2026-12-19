@@ -24,7 +24,6 @@ export function getChessComAnalysisUrl(puzzle: Puzzle): {
     return { url: puzzle.chess_com_url, isFullGame: true };
   }
 
-  // Fallback until chess_com_id is attached: opens this exact position on Chess.com Analysis
   const params = new URLSearchParams({ fen: puzzle.fen });
   if (puzzle.my_color === 'black') {
     params.set('flip', 'true');

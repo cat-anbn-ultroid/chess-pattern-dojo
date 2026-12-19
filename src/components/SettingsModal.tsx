@@ -33,22 +33,29 @@ export function SettingsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md rounded-2xl bg-[#131824] border border-slate-800 p-6 space-y-5 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div className="w-full max-w-md rounded-2xl castle-glass-strong p-6 space-y-5 shadow-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-white">Dojo Settings & Free AI Coach</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer">
+          <div>
+            <h2 className="text-lg font-black text-[#FFF7E6]">GhodaBKL.com Settings</h2>
+            <p className="font-hand text-base text-[#D8CEBC]">
+              Configure cloud sync & your free grounded AI chess coach
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1 rounded-lg text-[#B8AE9A] hover:text-white hover:bg-white/10 cursor-pointer"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Cloud Sync Status */}
-        <div className="rounded-xl bg-[#0D111A] border border-slate-800 p-3.5 flex items-center justify-between">
+        <div className="rounded-xl bg-[#0A0E18]/85 border border-[#F3C669]/25 p-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Database className="w-4 h-4 text-emerald-400" />
+            <Database className="w-4 h-4 text-[#F3C669]" />
             <div>
-              <div className="text-xs font-semibold text-slate-200">Storage Backend</div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-xs font-extrabold text-[#FFF7E6]">Storage Backend</div>
+              <div className="font-hand text-base text-[#D8CEBC] leading-tight">
                 {dataSource === 'supabase'
                   ? 'Supabase Cloud Postgres (Synced)'
                   : isSupabaseConfigured
@@ -58,19 +65,18 @@ export function SettingsModal({
             </div>
           </div>
           <span
-            className={`text-[10px] font-mono-chess px-2 py-0.5 rounded-full ${
+            className={`text-[10px] font-mono-chess font-extrabold px-2.5 py-0.5 rounded-full border ${
               dataSource === 'supabase'
-                ? 'bg-emerald-500/15 text-emerald-300'
-                : 'bg-sky-500/15 text-sky-300'
+                ? 'bg-lime-500/20 border-lime-400/40 text-lime-300'
+                : 'bg-[#F3C669]/15 border-[#F3C669]/40 text-[#F3C669]'
             }`}
           >
             {dataSource === 'supabase' ? 'CLOUD' : 'LOCAL'}
           </span>
         </div>
 
-        {/* Free LLM Coach Config */}
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-xs font-black text-[#F3C669] uppercase tracking-wider">
             <Sparkles className="w-4 h-4" />
             <span>Grounded AI Coach (Optional Free Tier)</span>
           </div>
@@ -80,10 +86,10 @@ export function SettingsModal({
               <button
                 key={p}
                 onClick={() => handleProviderChange(p)}
-                className={`py-2 rounded-lg text-xs font-semibold border uppercase cursor-pointer ${
+                className={`py-2 rounded-xl text-xs font-black border uppercase cursor-pointer transition-colors ${
                   provider === p
-                    ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300'
-                    : 'bg-[#0D111A] border-slate-800 text-slate-400'
+                    ? 'bg-[#F3C669]/20 border-[#F3C669]/70 text-[#F3C669]'
+                    : 'bg-[#0A0E18]/80 border-[#F3C669]/15 text-[#B8AE9A] hover:text-white'
                 }`}
               >
                 {p === 'none' ? 'Offline' : p}
@@ -94,7 +100,7 @@ export function SettingsModal({
           {provider !== 'none' && (
             <>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">
+                <label className="block text-xs font-extrabold text-[#E5DAC4] mb-1">
                   Free API Key ({provider === 'groq' ? 'console.groq.com' : 'aistudio.google.com'})
                 </label>
                 <input
@@ -102,34 +108,34 @@ export function SettingsModal({
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder={provider === 'groq' ? 'gsk_...' : 'AIza...'}
-                  className="w-full rounded-lg bg-[#0B0E14] border border-slate-800 px-3 py-2 text-xs font-mono-chess text-slate-100 focus:outline-none focus:border-emerald-500"
+                  className="w-full rounded-xl bg-[#0A0E18] border border-[#F3C669]/25 px-3 py-2 text-xs font-mono-chess text-[#FFF7E6] focus:outline-none focus:border-[#F3C669]"
                 />
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="font-hand text-base text-[#B8AE9A] mt-1 leading-snug">
                   Stored only in your browser. All generated explanations are cached so you never spend quota twice on the same position.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Model</label>
+                <label className="block text-xs font-extrabold text-[#E5DAC4] mb-1">Model</label>
                 <input
                   type="text"
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
-                  className="w-full rounded-lg bg-[#0B0E14] border border-slate-800 px-3 py-2 text-xs font-mono-chess text-slate-100 focus:outline-none focus:border-emerald-500"
+                  className="w-full rounded-xl bg-[#0A0E18] border border-[#F3C669]/25 px-3 py-2 text-xs font-mono-chess text-[#FFF7E6] focus:outline-none focus:border-[#F3C669]"
                 />
               </div>
             </>
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+        <div className="flex items-center justify-between pt-3 border-t border-[#F3C669]/20">
           <button
             onClick={() => {
               if (window.confirm('Reset all local FSRS review progress?')) {
                 onResetProgress();
               }
             }}
-            className="inline-flex items-center gap-1.5 text-xs text-rose-400 hover:text-rose-300 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-red-400 hover:text-red-300 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Reset Local Progress</span>
@@ -140,9 +146,9 @@ export function SettingsModal({
               onSaveAI({ provider, apiKey: apiKey.trim(), model: model.trim() });
               onClose();
             }}
-            className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#E6B34B] to-[#F3C669] hover:brightness-110 text-[#121622] font-black text-xs tracking-wide cursor-pointer"
           >
-            Save Settings
+            SAVE SETTINGS
           </button>
         </div>
       </div>

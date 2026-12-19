@@ -64,7 +64,6 @@ export function DojoBoard({
   // Only Ghost Twin mini-boards (no move handler) should ever be viewOnly
   const isStaticBoard = !onUserMove;
 
-  // Mount Chessground once
   useEffect(() => {
     if (!boardRef.current) return;
     const config: Config = {
@@ -108,7 +107,6 @@ export function DojoBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Reconfigure smoothly without ever toggling viewOnly
   useEffect(() => {
     if (!apiRef.current) return;
     const canMove = !isStaticBoard && interactive;
@@ -156,29 +154,28 @@ export function DojoBoard({
     <div className="flex items-stretch gap-2.5 w-full max-w-[560px] mx-auto select-none">
       {showEvalBar && (
         <div
-          className="relative w-6 shrink-0 rounded-md overflow-hidden bg-[#181E2B] border border-slate-800/90 flex flex-col justify-end"
+          className="relative w-6 shrink-0 rounded-md overflow-hidden bg-[#141A29]/90 border border-[#F3C669]/30 flex flex-col justify-end shadow-lg"
           title={engineEval ? `Stockfish depth ${engineEval.depth}: ${evalInfo.label}` : 'Eval bar'}
         >
           <div
             className="w-full transition-all duration-500 ease-out"
             style={{
               height: `${bottomPct}%`,
-              backgroundColor: orientation === 'white' ? '#E2E8F0' : '#0F172A',
+              backgroundColor: orientation === 'white' ? '#F3E8D0' : '#0E121D',
             }}
           />
           <div
-            className="absolute inset-x-0 top-1 text-center font-mono-chess text-[9px] font-bold tracking-tighter pointer-events-none"
-            style={{ color: bottomPct > 85 ? '#0F172A' : '#94A3B8' }}
+            className="absolute inset-x-0 top-1 text-center font-mono-chess text-[9px] font-extrabold tracking-tighter pointer-events-none"
+            style={{ color: bottomPct > 85 ? '#0E121D' : '#F3C669' }}
           >
             {evalInfo.label}
           </div>
         </div>
       )}
 
-      <div className="relative flex-1 aspect-square rounded-lg overflow-hidden shadow-2xl shadow-black/60 ring-1 ring-slate-700/70 dojo-board-wrap">
+      <div className="relative flex-1 aspect-square rounded-xl overflow-hidden shadow-2xl shadow-black/75 ring-2 ring-[#F3C669]/35 dojo-board-wrap">
         <div ref={boardRef} className="w-full h-full" />
 
-        {/* Geometry Spotlight Visual Clutter Removal Layer */}
         {spotlightActive && spotlightSet.size > 0 && (
           <div className="pointer-events-none absolute inset-0 z-20 grid grid-cols-8 grid-rows-8 transition-opacity duration-300">
             {gridSquares.map((sq) => {
@@ -188,8 +185,8 @@ export function DojoBoard({
                   key={sq}
                   className={
                     isLit
-                      ? 'ring-2 ring-inset ring-amber-400/75 bg-amber-400/[0.06] transition-all duration-300'
-                      : 'bg-[#070A10]/70 backdrop-blur-[0.5px] transition-all duration-300'
+                      ? 'ring-2 ring-inset ring-[#F3C669]/85 bg-[#F3C669]/[0.08] transition-all duration-300'
+                      : 'bg-[#080B13]/72 backdrop-blur-[0.5px] transition-all duration-300'
                   }
                 />
               );
