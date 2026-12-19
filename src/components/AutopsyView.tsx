@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Play, X, ChevronRight, Crosshair } from 'lucide-react';
+import { Play, X, ChevronRight, Crosshair, ExternalLink } from 'lucide-react';
+import { getChessComAnalysisUrl } from '../lib/chessCom';
 import type { PatternArchetype, Puzzle } from '../types';
 
 type GamePhase = 'Opening' | 'Middlegame' | 'Endgame';
@@ -25,10 +26,10 @@ const GAME_PHASES: readonly GamePhase[] = ['Opening', 'Middlegame', 'Endgame'];
 const PHASE_TABS: readonly PhaseFilter[] = ['All', 'Opening', 'Middlegame', 'Endgame'];
 
 const PHASE_RGB: Record<PhaseFilter, string> = {
-  All: '244, 63, 94',        // rose
-  Opening: '245, 158, 11',   // amber
-  Middlegame: '244, 63, 94', // rose
-  Endgame: '56, 189, 248',   // sky
+  All: '244, 63, 94',
+  Opening: '245, 158, 11',
+  Middlegame: '244, 63, 94',
+  Endgame: '56, 189, 248',
 };
 
 const PHASE_BADGE: Record<GamePhase, string> = {
@@ -66,7 +67,6 @@ export function AutopsyView({
     return m;
   }, [patterns]);
 
-  // Index every blunder by destination square AND phase, pre-sorted by fixable_priority
   const squareIndex = useMemo(() => {
     const map: Record<string, SquareBucket> = {};
     for (const p of puzzles) {
@@ -133,7 +133,6 @@ export function AutopsyView({
 
   return (
     <div className="space-y-6">
-      {/* Top KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard label="Cleaned Errors Analyzed" value={puzzles.length.toLocaleString()} sub="Across 761 games" accent="text-white" />
         <KpiCard label="Severe Blunders (>=20% WDL)" value={stats.blunders.toLocaleString()} sub={`${stats.mistakes} major mistakes`} accent="text-rose-400" />
@@ -152,18 +151,14 @@ export function AutopsyView({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Interactive 8x8 Blunder Square Heatmap */}
         <div className="lg:col-span-6 rounded-xl bg-[#131824] border border-slate-800/90 p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-white">8×8 Blunder Destination Heatmap</h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Click any square to inspect its Opening / Middlegame / Endgame split and drill it.
-              </p>
-            </div>
+          <div>
+            <h2 className="text-base font-semibold text-white">8×8 Blunder Destination Heatmap</h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Click any square to inspect its Opening / Middlegame / Endgame split and drill or analyze on Chess.com.
+            </p>
           </div>
 
-          {/* Phase Classification Filter Tabs */}
           <div className="grid grid-cols-4 gap-1.5 bg-[#0D111A] p-1 rounded-xl border border-slate-800/80">
             {PHASE_TABS.map((tab) => {
               const count = tab === 'All' ? puzzles.length : stats.phaseMap[tab].count;
@@ -188,7 +183,6 @@ export function AutopsyView({
             })}
           </div>
 
-          {/* 8x8 Interactive Grid */}
           <div className="grid grid-cols-8 gap-1 aspect-square max-w-[430px] mx-auto">
             {RANKS.map((r) =>
               FILES.map((f) => {
@@ -233,7 +227,6 @@ export function AutopsyView({
                       {count}
                     </span>
 
-                    {/* 3-color phase distribution micro-bar in All view */}
                     {phaseFilter === 'All' && totalAll > 0 && (
                       <div className="absolute inset-x-0 bottom-0 h-[3px] flex">
                         <div className="bg-amber-400" style={{ width: `${opPct}%` }} />
@@ -247,7 +240,6 @@ export function AutopsyView({
             )}
           </div>
 
-          {/* Legend */}
           {phaseFilter === 'All' && (
             <div className="flex items-center justify-center gap-4 text-[11px] text-slate-400">
               <span className="inline-flex items-center gap-1.5">
@@ -262,7 +254,6 @@ export function AutopsyView({
             </div>
           )}
 
-          {/* Selected Square Drill & Phase Breakdown Drawer */}
           {selectedSquare && selectedBucket && (
             <div className="mt-2 rounded-xl bg-[#0D111A] border border-emerald-500/40 p-4 space-y-4">
               <div className="flex items-center justify-between gap-3">
@@ -278,7 +269,7 @@ export function AutopsyView({
                       </span>
                     </h3>
                     <p className="text-[11px] text-slate-400">
-                      Click a phase card below to filter, or drill directly in Dojo.
+                      Click a phase card below to filter, drill in Dojo, or open in Chess.com.
                     </p>
                   </div>
                 </div>
@@ -292,7 +283,6 @@ export function AutopsyView({
                 </button>
               </div>
 
-              {/* Per-Square Opening / Middlegame / Endgame Classification */}
               <div className="grid grid-cols-3 gap-2">
                 {GAME_PHASES.map((ph) => {
                   const list = selectedBucket[ph];
@@ -325,7 +315,6 @@ export function AutopsyView({
                 })}
               </div>
 
-              {/* Drill CTA + Puzzle List */}
               {activeSquarePuzzles.length === 0 ? (
                 <div className="rounded-lg bg-[#131824] border border-slate-800 p-4 text-center text-xs text-slate-400">
                   No <strong className="text-slate-200">{phaseFilter}</strong> blunders landed on{' '}
@@ -359,55 +348,75 @@ export function AutopsyView({
                   <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
                     {visibleRows.map((p) => {
                       const pat = patternsMap.get(p.cluster_id);
+                      const chessCom = getChessComAnalysisUrl(p);
                       const ph =
                         p.phase === 'Opening' || p.phase === 'Middlegame' || p.phase === 'Endgame'
                           ? p.phase
                           : 'Middlegame';
                       return (
-                        <button
+                        <div
                           key={p.id}
-                          onClick={() =>
-                            onStartCustomDrill(
-                              `Square ${selectedSquare} · ${phaseFilter}`,
-                              activeSquarePuzzles,
-                              p
-                            )
-                          }
-                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#131824] border border-slate-800/80 hover:border-emerald-500/50 text-left transition-colors cursor-pointer"
+                          className="flex items-center gap-1.5 rounded-lg bg-[#131824] border border-slate-800/80 hover:border-emerald-500/40 px-2.5 py-2 transition-colors"
                         >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span
-                                className={`text-[10px] font-medium px-1.5 py-0.5 rounded border ${PHASE_BADGE[ph]}`}
-                              >
-                                {ph}
-                              </span>
-                              <span className="font-mono-chess text-xs">
-                                <span className="text-rose-400 line-through mr-1.5">
-                                  {p.move_played_san}
+                          <button
+                            onClick={() =>
+                              onStartCustomDrill(
+                                `Square ${selectedSquare} · ${phaseFilter}`,
+                                activeSquarePuzzles,
+                                p
+                              )
+                            }
+                            className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span
+                                  className={`text-[10px] font-medium px-1.5 py-0.5 rounded border ${PHASE_BADGE[ph]}`}
+                                >
+                                  {ph}
                                 </span>
-                                <span className="text-emerald-400 font-semibold">
-                                  {p.best_move_san}
+                                <span className="font-mono-chess text-xs">
+                                  <span className="text-rose-400 line-through mr-1.5">
+                                    {p.move_played_san}
+                                  </span>
+                                  <span className="text-emerald-400 font-semibold">
+                                    {p.best_move_san}
+                                  </span>
                                 </span>
-                              </span>
-                              <span className="font-mono-chess text-[10px] text-slate-500">
-                                Game #{p.game_idx}
-                              </span>
-                            </div>
-                            {pat && (
-                              <div className="text-[11px] text-slate-400 truncate mt-0.5">
-                                {pat.short_name}
+                                <span className="font-mono-chess text-[10px] text-slate-500">
+                                  Game #{p.game_idx}
+                                </span>
                               </div>
-                            )}
-                          </div>
+                              {pat && (
+                                <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                                  {pat.short_name}
+                                </div>
+                              )}
+                            </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="font-mono-chess text-xs font-semibold text-rose-400">
-                              -{p.wdl_drop}%
-                            </span>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-                          </div>
-                        </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="font-mono-chess text-xs font-semibold text-rose-400">
+                                -{p.wdl_drop}%
+                              </span>
+                              <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
+                            </div>
+                          </button>
+
+                          <a
+                            href={chessCom.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={
+                              chessCom.isFullGame
+                                ? `Open Game #${p.game_idx} on Chess.com Analysis`
+                                : `Open position on Chess.com Analysis`
+                            }
+                            className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#81B64C]/12 border border-[#81B64C]/30 hover:bg-[#81B64C]/25 text-[#A7DB6F] text-[10px] font-semibold transition-colors"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span>Chess.com</span>
+                          </a>
+                        </div>
                       );
                     })}
                   </div>
@@ -428,7 +437,6 @@ export function AutopsyView({
           )}
         </div>
 
-        {/* Phase Breakdown + Top Leak Table */}
         <div className="lg:col-span-6 space-y-5">
           <div className="rounded-xl bg-[#131824] border border-slate-800/90 p-5 space-y-4">
             <div className="flex items-center justify-between">

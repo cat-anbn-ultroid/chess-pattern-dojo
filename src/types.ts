@@ -34,12 +34,14 @@ export interface Puzzle {
   tags: string[];
   spotlight_squares: string[];
   ghost_twin_ids: string[];
+  chess_com_id?: string;
+  chess_com_url?: string;
 }
 
 export interface ReviewRecord {
   puzzle_id: string;
   cluster_id: number;
-  due: string; // ISO string
+  due: string;
   stability: number;
   difficulty: number;
   elapsed_days: number;
@@ -47,7 +49,7 @@ export interface ReviewRecord {
   learning_steps: number;
   reps: number;
   lapses: number;
-  state: number; // 0=New, 1=Learning, 2=Review, 3=Relearning
+  state: number;
   last_review: string | null;
   last_solve_ms: number | null;
 }
@@ -63,8 +65,8 @@ export interface AIConfig {
 }
 
 export interface EngineEval {
-  cp: number | null;     // centipawns from White POV
-  mate: number | null;   // mate in N from White POV
+  cp: number | null;
+  mate: number | null;
   depth: number;
   bestMove: string | null;
 }
