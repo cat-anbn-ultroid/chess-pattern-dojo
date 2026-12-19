@@ -61,7 +61,6 @@ export function DojoBoard({
   const onMoveRef = useRef(onUserMove);
   onMoveRef.current = onUserMove;
 
-  // Only Ghost Twin mini-boards (no move handler) should ever be viewOnly
   const isStaticBoard = !onUserMove;
 
   useEffect(() => {
@@ -151,29 +150,29 @@ export function DojoBoard({
   const bottomPct = orientation === 'white' ? evalInfo.pct : 100 - evalInfo.pct;
 
   return (
-    <div className="flex items-stretch gap-2.5 w-full max-w-[560px] mx-auto select-none">
+    <div className="flex items-stretch gap-2 w-full max-w-[560px] mx-auto select-none">
       {showEvalBar && (
         <div
-          className="relative w-6 shrink-0 rounded-md overflow-hidden bg-[#141A29]/90 border border-[#F3C669]/30 flex flex-col justify-end shadow-lg"
-          title={engineEval ? `Stockfish depth ${engineEval.depth}: ${evalInfo.label}` : 'Eval bar'}
+          className="relative w-6 shrink-0 rounded overflow-hidden bg-[#1e2430] border border-[var(--border-strong)] flex flex-col justify-end"
+          title={engineEval ? `Stockfish depth ${engineEval.depth}: ${evalInfo.label}` : 'Engine eval'}
         >
           <div
             className="w-full transition-all duration-500 ease-out"
             style={{
               height: `${bottomPct}%`,
-              backgroundColor: orientation === 'white' ? '#F3E8D0' : '#0E121D',
+              backgroundColor: orientation === 'white' ? '#f1f5f9' : '#111827',
             }}
           />
           <div
-            className="absolute inset-x-0 top-1 text-center font-mono-chess text-[9px] font-extrabold tracking-tighter pointer-events-none"
-            style={{ color: bottomPct > 85 ? '#0E121D' : '#F3C669' }}
+            className="absolute inset-x-0 top-1 text-center font-mono-chess text-[9px] font-bold tracking-tighter pointer-events-none"
+            style={{ color: bottomPct > 85 ? '#0f172a' : '#e2e8f0' }}
           >
             {evalInfo.label}
           </div>
         </div>
       )}
 
-      <div className="relative flex-1 aspect-square rounded-xl overflow-hidden shadow-2xl shadow-black/75 ring-2 ring-[#F3C669]/35 dojo-board-wrap">
+      <div className="relative flex-1 aspect-square rounded-md overflow-hidden border border-[var(--border-strong)] shadow-sm dojo-board-wrap">
         <div ref={boardRef} className="w-full h-full" />
 
         {spotlightActive && spotlightSet.size > 0 && (
@@ -185,8 +184,8 @@ export function DojoBoard({
                   key={sq}
                   className={
                     isLit
-                      ? 'ring-2 ring-inset ring-[#F3C669]/85 bg-[#F3C669]/[0.08] transition-all duration-300'
-                      : 'bg-[#080B13]/72 backdrop-blur-[0.5px] transition-all duration-300'
+                      ? 'ring-2 ring-inset ring-[#C90739] bg-[#C90739]/[0.08] transition-all duration-300'
+                      : 'bg-[#0b0d11]/68 transition-all duration-300'
                   }
                 />
               );

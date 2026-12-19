@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { ThemeMode } from '../types';
 
 interface Flake {
   x: number;
@@ -10,11 +11,12 @@ interface Flake {
   swayFreq: number;
   phase: number;
   alpha: number;
-  warmTint: boolean;
 }
 
-export function SnowfallCanvas() {
+export function SnowfallCanvas({ theme }: { theme: ThemeMode }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const themeRef = useRef<ThemeMode>(theme);
+  themeRef.current = theme;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -40,21 +42,20 @@ export function SnowfallCanvas() {
     resize();
     window.addEventListener('resize', resize);
 
-    const count = Math.min(150, Math.max(75, Math.floor((width * height) / 14500)));
+    const count = Math.min(115, Math.max(55, Math.floor((width * height) / 18500)));
 
     const makeFlake = (randomY: boolean): Flake => {
-      const depth = Math.random(); // 0 = distant tiny, 1 = close soft bokeh
+      const depth = Math.random();
       return {
         x: Math.random() * width,
-        y: randomY ? Math.random() * height : -10 - Math.random() * 40,
-        r: 0.9 + depth * 2.8,
-        vy: 0.35 + depth * 1.15,
-        vx: -0.15 + Math.random() * 0.45,
-        swayAmp: 0.25 + depth * 0.65,
-        swayFreq: 0.006 + Math.random() * 0.012,
+        y: randomY ? Math.random() * height : -8 - Math.random() * 32,
+        r: 0.75 + depth * 1.65,
+        vy: 0.32 + depth * 0.85,
+        vx: -0.08 + Math.random() * 0.28,
+        swayAmp: 0.16 + depth * 0.42,
+        swayFreq: 0.005 + Math.random() * 0.009,
         phase: Math.random() * Math.PI * 2,
-        alpha: 0.24 + depth * 0.58,
-        warmTint: Math.random() < 0.16, // subtle golden moonlight flakes
+        alpha: 0.16 + depth * 0.36,
       };
     };
 
@@ -64,26 +65,25 @@ export function SnowfallCanvas() {
     const render = () => {
       tick += 1;
       ctx.clearRect(0, 0, width, height);
+      const isLight = themeRef.current === 'light';
 
       for (let i = 0; i < flakes.length; i += 1) {
         const f = flakes[i];
         f.y += f.vy;
         f.x += f.vx + Math.sin(tick * f.swayFreq + f.phase) * f.swayAmp;
 
-        if (f.y > height + 12) {
+        if (f.y > height + 10) {
           flakes[i] = makeFlake(false);
           continue;
         }
-        if (f.x > width + 12) f.x = -12;
-        if (f.x < -12) f.x = width + 12;
+        if (f.x > width + 10) f.x = -10;
+        if (f.x < -10) f.x = width + 10;
 
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        if (f.warmTint) {
-          ctx.fillStyle = `rgba(255, 241, 210, ${f.alpha})`;
-        } else {
-          ctx.fillStyle = `rgba(232, 242, 255, ${f.alpha})`;
-        }
+        ctx.fillStyle = isLight
+          ? `rgba(100, 116, 139, ${f.alpha * 0.55})`
+          : `rgba(226, 232, 240, ${f.alpha})`;
         ctx.fill();
       }
 

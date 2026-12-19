@@ -1,129 +1,182 @@
 @import "tailwindcss";
 
+:root,
+[data-theme="dark"] {
+  --bg-base: #0b0d11;
+  --surface: rgba(17, 20, 27, 0.88);
+  --surface-solid: #11141b;
+  --surface-subtle: rgba(24, 28, 37, 0.82);
+  --surface-hover: rgba(31, 37, 48, 0.9);
+  --border: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --ink-primary: #f8fafc;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #8b95a5;
+  --accent: #c90739;
+  --accent-hover: #e11d48;
+  --accent-soft: rgba(201, 7, 57, 0.15);
+  --accent-border: rgba(201, 7, 57, 0.42);
+  --accent-text: #ff5c82;
+  --success: #16a34a;
+  --success-soft: rgba(22, 163, 74, 0.14);
+  --success-border: rgba(34, 197, 94, 0.36);
+  --success-text: #4ade80;
+  --warn-soft: rgba(217, 119, 6, 0.15);
+  --warn-border: rgba(245, 158, 11, 0.38);
+  --warn-text: #fbbf24;
+  --scrim: linear-gradient(180deg, rgba(11, 13, 17, 0.78) 0%, rgba(11, 13, 17, 0.72) 50%, rgba(11, 13, 17, 0.88) 100%);
+  --bg-filter: grayscale(68%) contrast(1.06) brightness(0.62);
+}
+
+[data-theme="light"] {
+  --bg-base: #fcfcfc;
+  --surface: rgba(255, 255, 255, 0.93);
+  --surface-solid: #ffffff;
+  --surface-subtle: rgba(246, 247, 249, 0.92);
+  --surface-hover: #f1f3f6;
+  --border: rgba(15, 23, 42, 0.11);
+  --border-strong: rgba(15, 23, 42, 0.24);
+  --ink-primary: #0f172a;
+  --ink-secondary: #334155;
+  --ink-muted: #64748b;
+  --accent: #c90739;
+  --accent-hover: #a6052e;
+  --accent-soft: rgba(201, 7, 57, 0.08);
+  --accent-border: rgba(201, 7, 57, 0.28);
+  --accent-text: #b80634;
+  --success: #15803d;
+  --success-soft: rgba(21, 128, 61, 0.09);
+  --success-border: rgba(21, 128, 61, 0.28);
+  --success-text: #15803d;
+  --warn-soft: rgba(180, 83, 9, 0.09);
+  --warn-border: rgba(217, 119, 6, 0.3);
+  --warn-text: #b45309;
+  --scrim: linear-gradient(180deg, rgba(252, 252, 252, 0.92) 0%, rgba(250, 251, 252, 0.89) 55%, rgba(248, 250, 252, 0.94) 100%);
+  --bg-filter: grayscale(100%) contrast(1.05) opacity(0.28);
+}
+
 @layer base {
   body {
-    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
-    font-weight: 600;
-    background-color: #0d111a;
-    color: #f6efe2;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-weight: 500;
+    background-color: var(--bg-base);
+    color: var(--ink-primary);
     overflow-x: hidden;
   }
 
-  h1, h2, h3, .font-display {
-    font-family: 'Cinzel', Georgia, serif;
-    font-weight: 900;
-    letter-spacing: 0.015em;
+  h1, h2, h3, .font-heading {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.025em;
   }
 
-  .font-hand {
+  /* Sub-sub editorial marginalia ONLY (inspired by NPTEL's subtle handwritten annotations) */
+  .font-note {
     font-family: 'Caveat', cursive;
     font-weight: 700;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
   }
 
   .font-mono-chess {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Moonlit Castle Glass Surfaces */
-.castle-glass {
-  background: linear-gradient(
-    145deg,
-    rgba(20, 26, 40, 0.84) 0%,
-    rgba(13, 17, 28, 0.88) 100%
-  );
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(243, 198, 105, 0.22);
-  box-shadow:
-    0 12px 32px rgba(4, 7, 14, 0.55),
-    inset 0 1px 0 rgba(255, 241, 208, 0.08);
+/* Crisp Architectural Cards — NPTEL-grade flat hairline surfaces */
+.pro-card {
+  background-color: var(--surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-.castle-glass-strong {
-  background: linear-gradient(
-    145deg,
-    rgba(23, 29, 44, 0.9) 0%,
-    rgba(12, 16, 26, 0.93) 100%
-  );
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(243, 198, 105, 0.3);
-  box-shadow:
-    0 18px 44px rgba(3, 6, 12, 0.65),
-    inset 0 1px 0 rgba(255, 241, 208, 0.12);
+.pro-panel {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
 }
 
-.lantern-glow {
-  box-shadow:
-    0 0 22px rgba(243, 198, 105, 0.25),
-    0 8px 20px rgba(0, 0, 0, 0.45);
+.pro-btn-primary {
+  background-color: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.pro-btn-primary:hover {
+  background-color: var(--accent-hover);
 }
 
-/* Moonlit Stone & Lantern Gold Chessground Theme */
+.pro-btn-outline {
+  background-color: var(--surface-subtle);
+  color: var(--ink-primary);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.pro-btn-outline:hover {
+  border-color: var(--border-strong);
+  background-color: var(--surface-hover);
+}
+
+/* Clean Tournament Slate Chessground Theme */
 .dojo-board-wrap .cg-wrap {
   width: 100%;
   height: 100%;
 }
 
 .dojo-board-wrap cg-board {
-  background-color: #272f40 !important;
+  background-color: #6b7b8f !important;
   background-image: conic-gradient(
-    #404a61 90deg,
-    #232938 90deg 180deg,
-    #404a61 180deg 270deg,
-    #232938 270deg
+    #dfe5ec 90deg,
+    #6b7b8f 90deg 180deg,
+    #dfe5ec 180deg 270deg,
+    #6b7b8f 270deg
   ) !important;
   background-size: 25% 25% !important;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
 .dojo-board-wrap cg-board square.last-move {
-  background-color: rgba(243, 198, 105, 0.34) !important;
+  background-color: rgba(201, 7, 57, 0.24) !important;
 }
 
 .dojo-board-wrap cg-board square.selected {
-  background-color: rgba(132, 204, 22, 0.42) !important;
+  background-color: rgba(15, 23, 42, 0.35) !important;
 }
 
 .dojo-board-wrap cg-board square.move-dest {
-  background: radial-gradient(rgba(243, 198, 105, 0.72) 21%, rgba(0, 0, 0, 0) 23%) !important;
+  background: radial-gradient(rgba(15, 23, 42, 0.42) 20%, rgba(0, 0, 0, 0) 22%) !important;
 }
 
 .dojo-board-wrap cg-board square.oc.move-dest {
-  background: radial-gradient(transparent 0%, transparent 76%, rgba(243, 198, 105, 0.68) 80%) !important;
+  background: radial-gradient(transparent 0%, transparent 76%, rgba(15, 23, 42, 0.44) 80%) !important;
 }
 
 .dojo-board-wrap cg-board square.check {
   background: radial-gradient(
     ellipse at center,
-    rgba(220, 38, 38, 0.9) 0%,
-    rgba(153, 27, 27, 0.5) 55%,
+    rgba(201, 7, 57, 0.92) 0%,
+    rgba(201, 7, 57, 0.45) 55%,
     rgba(0, 0, 0, 0) 85%
   ) !important;
 }
 
 .dojo-board-wrap coords {
-  color: rgba(243, 198, 105, 0.78) !important;
+  color: rgba(15, 23, 42, 0.62) !important;
   font-family: 'JetBrains Mono', monospace !important;
   font-size: 10px !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
 }
 
-/* Scrollbar polish */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(13, 17, 26, 0.8);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(243, 198, 105, 0.28);
+  background: var(--border-strong);
   border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(243, 198, 105, 0.52);
 }

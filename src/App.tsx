@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LayoutGrid, Swords, BarChart3, Settings } from 'lucide-react';
+import { Settings, Sun, Moon, ArrowRight } from 'lucide-react';
 import { ArchetypeGrid } from './components/ArchetypeGrid';
 import { PatternDojo } from './components/PatternDojo';
 import { AutopsyView } from './components/AutopsyView';
@@ -12,11 +12,21 @@ import {
 } from './lib/supabase';
 import { buildDojoQueue } from './lib/fsrsStore';
 import { loadAIConfig, saveAIConfig } from './lib/aiCoach';
-import type { AIConfig, DojoMode, PatternArchetype, Puzzle, ReviewRecord } from './types';
+import type { AIConfig, DojoMode, PatternArchetype, Puzzle, ReviewRecord, ThemeMode } from './types';
 
 type Tab = 'archetypes' | 'dojo' | 'autopsy';
 
+const THEME_STORAGE_KEY = 'ghodabkl_theme_v1';
+
 export function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [dataSource, setDataSource] = useState<'supabase' | 'local'>('local');
   const [patterns, setPatterns] = useState<PatternArchetype[]>([]);
@@ -34,6 +44,11 @@ export function App() {
   } | null>(null);
   const [aiConfig, setAiConfig] = useState<AIConfig>(() => loadAIConfig());
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  }, [theme]);
 
   useEffect(() => {
     loadInitialDataset().then(({ patterns: pats, puzzles: puzs, reviews: revs, source }) => {
@@ -79,7 +94,6 @@ export function App() {
       return [priorityFrontPuzzle, ...base.filter((p) => p.id !== priorityFrontPuzzle.id)];
     }
     return base;
-    // Intentionally keep queue stable while solving until mode/cluster/filter/jump changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puzzles, dojoMode, selectedCluster, humanFixableOnly, priorityFrontPuzzle, customDrill]);
 
@@ -126,95 +140,157 @@ export function App() {
   };
 
   return (
-    <div className="relative min-h-screen text-[#F6EFE2] flex flex-col">
-      {/* Fixed Moonlit Castle Background */}
+    <div className="relative min-h-screen text-[var(--ink-primary)] flex flex-col">
+      {/* Subtle Desaturated Architectural Castle Backdrop */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/images/castle-bg.jpg')" }}
+        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat transition-all duration-300"
+        style={{
+          backgroundImage: "url('/images/castle-bg.jpg')",
+          filter: 'var(--bg-filter)',
+        }}
       />
-      {/* Subtle Twilight Vignette so text & boards pop while keeping castle, moon & lantern visible */}
+      {/* Clean Neutral Scrim */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 bg-gradient-to-b from-[#0A0E17]/60 via-[#0D121F]/48 to-[#090C14]/78"
+        className="fixed inset-0 z-0 transition-all duration-300"
+        style={{ background: 'var(--scrim)' }}
       />
 
-      {/* Continuous Falling Snow Overlay */}
-      <SnowfallCanvas />
+      {/* Continuous Minimalist Snowfall */}
+      <SnowfallCanvas theme={theme} />
 
       {loading ? (
-        <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
+        <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-3 px-4 text-center">
           <img
             src="/images/knight-logo.png"
-            alt="GhodaBKL.com Knight"
-            className="w-24 h-24 object-contain drop-shadow-[0_0_24px_rgba(243,198,105,0.45)] animate-pulse"
+            alt="GhodaBKL.com"
+            className="w-14 h-14 object-contain"
           />
-          <h1 className="font-display text-2xl font-black text-[#FFF7E6]">GhodaBKL.com</h1>
-          <p className="font-hand text-xl text-[#F3C669]">
-            Summoning 2,885 personalized pattern drills...
+          <div className="font-heading text-lg font-extrabold text-[var(--ink-primary)]">
+            GhodaBKL.com
+          </div>
+          <p className="font-mono-chess text-xs text-[var(--ink-muted)]">
+            Loading 2,885 indexed positions...
           </p>
         </div>
       ) : (
         <div className="relative z-10 flex flex-col min-h-screen">
-          {/* Top Navbar */}
-          <header className="sticky top-0 z-30 border-b border-[#F3C669]/25 bg-[#0D121E]/80 backdrop-blur-md shadow-lg shadow-black/40">
+          {/* NPTEL-Style Top Institutional Utility Strip */}
+          <div className="border-b border-[var(--border)] bg-[var(--surface-solid)] text-[11px]">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-8 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-[var(--ink-muted)] font-mono-chess truncate">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0" />
+                <span>759 MATCHED CHESS.COM GAMES · 2,885 POSITIONS · STOCKFISH 18 WASM + FSRS-5</span>
+              </div>
+              <button
+                onClick={handleStartBlindFsrs}
+                className="hidden sm:inline-flex items-center gap-1 font-bold text-[var(--accent-text)] hover:underline cursor-pointer shrink-0"
+              >
+                <span>Open Blind Queue</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+
+          {/* Clean Architectural Navbar (NPTEL Pattern) */}
+          <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] backdrop-blur-md">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+              {/* Brand Wordmark + Cloaked Knight Logo */}
               <button
                 onClick={() => setTab('archetypes')}
                 className="flex items-center gap-3 cursor-pointer group"
               >
-                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#1C2438] to-[#0D111C] border border-[#F3C669]/55 p-1 flex items-center justify-center shadow-lg shadow-black/50 group-hover:scale-105 transition-transform">
+                <div className="w-10 h-10 rounded-md pro-panel p-1 flex items-center justify-center shrink-0">
                   <img
                     src="/images/knight-logo.png"
                     alt="GhodaBKL.com Logo"
-                    className="w-full h-full object-contain drop-shadow"
+                    className="w-full h-full object-contain"
                   />
                 </div>
                 <div className="text-left leading-tight">
-                  <div className="font-display text-lg sm:text-xl font-black tracking-wide text-[#FFF7E6] group-hover:text-[#F3C669] transition-colors">
-                    GhodaBKL<span className="text-[#F3C669]">.com</span>
+                  <div className="font-heading text-lg font-extrabold tracking-tight text-[var(--ink-primary)]">
+                    GhodaBKL<span className="text-[var(--accent)]">.com</span>
                   </div>
-                  <div className="font-hand text-sm text-[#D8CEBC] -mt-0.5">
-                    850-Game Moonlit Blunder Dojo
+                  <div className="text-[11px] font-semibold text-[var(--ink-muted)] hidden sm:block">
+                    Chess Pattern Diagnostics
                   </div>
                 </div>
               </button>
 
-              <nav className="flex items-center gap-1 bg-[#0A0E18]/85 p-1 rounded-xl border border-[#F3C669]/25">
+              {/* Hairline Editorial Tab Navigation */}
+              <nav className="flex items-center h-full gap-1 sm:gap-2">
                 {(
                   [
-                    ['archetypes', 'Archetypes', LayoutGrid],
-                    ['dojo', 'Dojo', Swords],
-                    ['autopsy', 'Autopsy', BarChart3],
+                    ['archetypes', 'Archetypes'],
+                    ['dojo', 'Practice Dojo'],
+                    ['autopsy', 'Game Autopsy'],
                   ] as const
-                ).map(([id, label, Icon]) => (
-                  <button
-                    key={id}
-                    onClick={() => setTab(id)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-black tracking-wide transition-all cursor-pointer ${
-                      tab === id
-                        ? 'bg-gradient-to-r from-[#E6B34B] to-[#F3C669] text-[#121622] shadow'
-                        : 'text-[#D8CEBC] hover:text-[#FFF7E6]'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 stroke-[2.5]" />
-                    <span>{label}</span>
-                  </button>
-                ))}
+                ).map(([id, label]) => {
+                  const active = tab === id;
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => setTab(id)}
+                      className={`relative h-full px-2.5 sm:px-3.5 text-xs sm:text-[13px] font-bold transition-colors cursor-pointer ${
+                        active
+                          ? 'text-[var(--ink-primary)]'
+                          : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      <span>{label}</span>
+                      {active && (
+                        <span className="absolute inset-x-1 bottom-0 h-[2.5px] bg-[var(--accent)]" />
+                      )}
+                    </button>
+                  );
+                })}
               </nav>
 
-              <button
-                onClick={() => setSettingsOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A0E18]/85 border border-[#F3C669]/30 hover:border-[#F3C669]/70 text-xs font-extrabold text-[#FFF7E6] cursor-pointer transition-colors"
-              >
-                <Settings className="w-3.5 h-3.5 text-[#F3C669]" />
-                <span className="hidden sm:inline">AI & Sync</span>
-              </button>
+              {/* Right Controls: NPTEL Light/Dark Switch + Settings */}
+              <div className="flex items-center gap-2">
+                <div className="inline-flex items-center rounded-md pro-panel p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setTheme('light')}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded transition-colors cursor-pointer ${
+                      theme === 'light'
+                        ? 'bg-[var(--ink-primary)] text-[var(--bg-base)]'
+                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                    }`}
+                    title="Switch to NPTEL Light Mode"
+                  >
+                    <Sun className="w-3 h-3" />
+                    <span className="hidden md:inline">Light</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme('dark')}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded transition-colors cursor-pointer ${
+                      theme === 'dark'
+                        ? 'bg-[var(--ink-primary)] text-[var(--bg-base)]'
+                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                    }`}
+                    title="Switch to Editorial Dark Mode"
+                  >
+                    <Moon className="w-3 h-3" />
+                    <span className="hidden md:inline">Dark</span>
+                  </button>
+                </div>
+
+                <button
+                  onClick={() => setSettingsOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md pro-btn-outline text-xs cursor-pointer"
+                >
+                  <Settings className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
+                  <span className="hidden sm:inline">AI &amp; Sync</span>
+                </button>
+              </div>
             </div>
           </header>
 
           {/* Main Content */}
-          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7">
             {tab === 'archetypes' && (
               <ArchetypeGrid
                 patterns={patterns}
@@ -252,6 +328,22 @@ export function App() {
               />
             )}
           </main>
+
+          {/* Clean Institutional Footer */}
+          <footer className="border-t border-[var(--border)] bg-[var(--surface)] mt-8">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
+              <div className="flex items-center gap-2 font-semibold">
+                <span className="font-heading font-extrabold text-[var(--ink-primary)]">
+                  GhodaBKL.com
+                </span>
+                <span>·</span>
+                <span>Personal Chess Pattern Diagnostics</span>
+              </div>
+              <div className="font-mono-chess text-[11px]">
+                Stockfish 18 WASM · FSRS-5 Spaced Repetition
+              </div>
+            </div>
+          </footer>
 
           <SettingsModal
             open={settingsOpen}

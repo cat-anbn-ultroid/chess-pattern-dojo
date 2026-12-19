@@ -56,6 +56,8 @@ export interface ReviewRecord {
 
 export type DojoMode = 'blocked' | 'blind_fsrs';
 
+export type ThemeMode = 'dark' | 'light';
+
 export type AIProvider = 'groq' | 'gemini' | 'none';
 
 export interface AIConfig {

@@ -26,23 +26,16 @@ const GAME_PHASES: readonly GamePhase[] = ['Opening', 'Middlegame', 'Endgame'];
 const PHASE_TABS: readonly PhaseFilter[] = ['All', 'Opening', 'Middlegame', 'Endgame'];
 
 const PHASE_RGB: Record<PhaseFilter, string> = {
-  All: '220, 38, 38',        // Gryffindor crimson
-  Opening: '243, 198, 105',  // Lantern gold
-  Middlegame: '220, 38, 38', // Crimson
-  Endgame: '132, 204, 22',   // Knight moss green
+  All: '201, 7, 57',        // NPTEL Crimson
+  Opening: '217, 119, 6',   // Amber
+  Middlegame: '201, 7, 57', // NPTEL Crimson
+  Endgame: '2, 132, 199',   // Academic Blue
 };
 
 const PHASE_BADGE: Record<GamePhase, string> = {
-  Opening: 'bg-[#F3C669]/20 text-[#F3C669] border-[#F3C669]/45',
-  Middlegame: 'bg-red-600/20 text-red-300 border-red-500/45',
-  Endgame: 'bg-lime-500/20 text-lime-300 border-lime-400/45',
-};
-
-const PHASE_TAB_ACTIVE: Record<PhaseFilter, string> = {
-  All: 'bg-red-600 text-[#FFF7E6]',
-  Opening: 'bg-[#F3C669] text-[#121622]',
-  Middlegame: 'bg-red-600 text-[#FFF7E6]',
-  Endgame: 'bg-lime-400 text-[#121622]',
+  Opening: 'bg-[var(--warn-soft)] text-[var(--warn-text)] border-[var(--warn-border)]',
+  Middlegame: 'bg-[var(--accent-soft)] text-[var(--accent-text)] border-[var(--accent-border)]',
+  Endgame: 'bg-sky-500/15 text-sky-400 border-sky-500/35',
 };
 
 function avgWdl(list: Puzzle[]): string {
@@ -60,6 +53,8 @@ export function AutopsyView({
   const [phaseFilter, setPhaseFilter] = useState<PhaseFilter>('All');
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [showAllSquareRows, setShowAllSquareRows] = useState(false);
+
+  const uniqueGames = useMemo(() => new Set(puzzles.map((p) => p.game_idx)).size, [puzzles]);
 
   const patternsMap = useMemo(() => {
     const m = new Map<number, PatternArchetype>();
@@ -133,33 +128,56 @@ export function AutopsyView({
 
   return (
     <div className="space-y-6">
+      {/* Structured KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard label="Cleaned Errors Analyzed" value={puzzles.length.toLocaleString()} sub="Across 759 matched games" accent="text-[#FFF7E6]" />
-        <KpiCard label="Severe Blunders (>=20% WDL)" value={stats.blunders.toLocaleString()} sub={`${stats.mistakes} major mistakes`} accent="text-red-400" />
         <KpiCard
-          label="Human-Fixable (Maia >= 55%)"
-          value={puzzles.filter((p) => p.maia_human_spots_best >= 0.55).length.toLocaleString()}
-          sub="Highest Elo-per-hour ROI"
-          accent="text-lime-400"
+          code="01"
+          label="Errors Analyzed"
+          value={puzzles.length.toLocaleString()}
+          sub={`Across ${uniqueGames} matched games`}
+          accent="text-[var(--ink-primary)]"
         />
         <KpiCard
-          label="White vs Black Split"
+          code="02"
+          label="Severe Blunders (>=20%)"
+          value={stats.blunders.toLocaleString()}
+          sub={`${stats.mistakes} major mistakes`}
+          accent="text-[var(--accent-text)]"
+        />
+        <KpiCard
+          code="03"
+          label="Human-Fixable (Maia)"
+          value={puzzles.filter((p) => p.maia_human_spots_best >= 0.55).length.toLocaleString()}
+          sub="Highest Elo-per-hour ROI"
+          accent="text-[var(--success-text)]"
+        />
+        <KpiCard
+          code="04"
+          label="White / Black Split"
           value={`${stats.whiteCount} / ${stats.blackCount}`}
-          sub={stats.blackCount > stats.whiteCount ? 'Slightly leakier as Black' : 'Slightly leakier as White'}
-          accent="text-[#F3C669]"
+          sub={stats.blackCount > stats.whiteCount ? 'Higher leak rate as Black' : 'Higher leak rate as White'}
+          accent="text-[var(--ink-primary)]"
         />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-6 rounded-2xl castle-glass-strong p-5 space-y-4">
-          <div>
-            <h2 className="text-lg font-black text-[#FFF7E6]">8×8 Blunder Destination Heatmap</h2>
-            <p className="font-hand text-lg text-[#D8CEBC] mt-0.5 leading-snug">
-              Click any square to inspect its Opening / Middlegame / Endgame split and drill or analyze on Chess.com.
-            </p>
+        {/* Interactive 8x8 Blunder Destination Heatmap */}
+        <div className="lg:col-span-6 rounded-lg pro-card p-5 space-y-4">
+          <div className="flex items-start justify-between gap-2 pb-3 border-b border-[var(--border)]">
+            <div>
+              <div className="font-mono-chess text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]">
+                FIG. 03 · SPATIAL DISTRIBUTION
+              </div>
+              <h2 className="text-lg font-extrabold text-[var(--ink-primary)] mt-0.5">
+                8×8 Blunder Destination Heatmap
+              </h2>
+            </div>
+            <span className="font-note text-base text-[var(--ink-muted)] shrink-0">
+              ↙ click any square
+            </span>
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 bg-[#0A0E18]/85 p-1.5 rounded-xl border border-[#F3C669]/25">
+          <div className="grid grid-cols-4 gap-1 p-1 rounded-md pro-panel">
             {PHASE_TABS.map((tab) => {
               const count = tab === 'All' ? puzzles.length : stats.phaseMap[tab].count;
               const isActive = phaseFilter === tab;
@@ -170,12 +188,14 @@ export function AutopsyView({
                     setPhaseFilter(tab);
                     setShowAllSquareRows(false);
                   }}
-                  className={`flex flex-col items-center py-1.5 px-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                    isActive ? PHASE_TAB_ACTIVE[tab] : 'text-[#D8CEBC] hover:text-white'
+                  className={`flex flex-col items-center py-1.5 px-1 rounded text-xs font-bold transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   <span>{tab}</span>
-                  <span className={`font-mono-chess text-[10px] ${isActive ? 'opacity-85' : 'text-[#A89F8D]'}`}>
+                  <span className={`font-mono-chess text-[10px] ${isActive ? 'opacity-85' : 'opacity-70'}`}>
                     {count}
                   </span>
                 </button>
@@ -197,6 +217,8 @@ export function AutopsyView({
                 const midPct = totalAll ? (bucket.Middlegame.length / totalAll) * 100 : 0;
                 const endPct = totalAll ? (bucket.Endgame.length / totalAll) * 100 : 0;
 
+                const useLightInk = count > 0 && intensity > 0.35;
+
                 return (
                   <button
                     key={sq}
@@ -208,30 +230,38 @@ export function AutopsyView({
                         ? `${sq}: ${count} ${phaseFilter === 'All' ? 'total' : phaseFilter} blunders (Opening ${bucket.Opening.length} · Mid ${bucket.Middlegame.length} · End ${bucket.Endgame.length})`
                         : `${sq}: 0 blunders`
                     }
-                    className={`relative rounded-md flex flex-col items-center justify-center overflow-hidden border transition-all ${
+                    className={`relative rounded flex flex-col items-center justify-center overflow-hidden border transition-all ${
                       totalAll > 0 ? 'cursor-pointer hover:scale-105 hover:z-10' : 'opacity-40 cursor-default'
                     } ${
                       isSelected
-                        ? 'ring-2 ring-[#F3C669] border-[#FFF5DD] scale-105 z-10 shadow-lg shadow-[#F3C669]/30'
-                        : 'border-[#F3C669]/18 hover:border-[#F3C669]/65'
+                        ? 'ring-2 ring-[var(--accent)] border-[var(--ink-primary)] scale-105 z-10'
+                        : 'border-[var(--border)] hover:border-[var(--border-strong)]'
                     }`}
                     style={{
                       backgroundColor:
                         count === 0
-                          ? 'rgba(10, 14, 24, 0.85)'
-                          : `rgba(${PHASE_RGB[phaseFilter]}, ${0.15 + intensity * 0.75})`,
+                          ? 'var(--surface-subtle)'
+                          : `rgba(${PHASE_RGB[phaseFilter]}, ${0.14 + intensity * 0.78})`,
                     }}
                   >
-                    <span className="font-mono-chess text-[9px] text-[#F6EFE2]/80 leading-none">{sq}</span>
-                    <span className="font-mono-chess text-xs font-extrabold text-white mt-0.5 leading-none">
+                    <span
+                      className="font-mono-chess text-[9px] leading-none"
+                      style={{ color: useLightInk ? 'rgba(255,255,255,0.82)' : 'var(--ink-muted)' }}
+                    >
+                      {sq}
+                    </span>
+                    <span
+                      className="font-mono-chess text-xs font-bold mt-0.5 leading-none"
+                      style={{ color: useLightInk ? '#ffffff' : 'var(--ink-primary)' }}
+                    >
                       {count}
                     </span>
 
                     {phaseFilter === 'All' && totalAll > 0 && (
                       <div className="absolute inset-x-0 bottom-0 h-[3px] flex">
-                        <div className="bg-[#F3C669]" style={{ width: `${opPct}%` }} />
-                        <div className="bg-red-500" style={{ width: `${midPct}%` }} />
-                        <div className="bg-lime-400" style={{ width: `${endPct}%` }} />
+                        <div className="bg-amber-500" style={{ width: `${opPct}%` }} />
+                        <div className="bg-[#C90739]" style={{ width: `${midPct}%` }} />
+                        <div className="bg-sky-500" style={{ width: `${endPct}%` }} />
                       </div>
                     )}
                   </button>
@@ -241,42 +271,37 @@ export function AutopsyView({
           </div>
 
           {phaseFilter === 'All' && (
-            <div className="flex items-center justify-center gap-5 font-hand text-base text-[#D8CEBC]">
+            <div className="flex items-center justify-center gap-5 text-[11px] font-semibold text-[var(--ink-muted)]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2 rounded-sm bg-[#F3C669]" /> Opening
+                <span className="w-2.5 h-2 rounded-sm bg-amber-500" /> Opening
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2 rounded-sm bg-red-500" /> Middlegame
+                <span className="w-2.5 h-2 rounded-sm bg-[#C90739]" /> Middlegame
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2 rounded-sm bg-lime-400" /> Endgame
+                <span className="w-2.5 h-2 rounded-sm bg-sky-500" /> Endgame
               </span>
             </div>
           )}
 
           {selectedSquare && selectedBucket && (
-            <div className="mt-2 rounded-xl bg-[#0A0E18]/90 border border-[#F3C669]/45 p-4 space-y-4">
+            <div className="mt-2 rounded-md pro-panel p-4 space-y-4 border-[var(--accent-border)]">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-[#F3C669]/15 border border-[#F3C669]/35 text-[#F3C669]">
-                    <Crosshair className="w-4 h-4" />
-                  </div>
+                  <Crosshair className="w-4 h-4 text-[var(--accent-text)]" />
                   <div>
-                    <h3 className="text-base font-black text-[#FFF7E6]">
-                      Square <span className="font-mono-chess text-[#F3C669]">{selectedSquare}</span>{' '}
-                      <span className="font-hand text-base text-[#D8CEBC] font-bold">
-                        · {selectedBucket.All.length} total blunders
+                    <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
+                      Square <span className="font-mono-chess text-[var(--accent-text)]">{selectedSquare}</span>{' '}
+                      <span className="font-semibold text-[var(--ink-muted)]">
+                        · {selectedBucket.All.length} total errors
                       </span>
                     </h3>
-                    <p className="font-hand text-base text-[#B8AE9A] leading-none">
-                      Tap a phase card to filter, drill in Dojo, or open on Chess.com.
-                    </p>
                   </div>
                 </div>
 
                 <button
                   onClick={() => setSelectedSquare(null)}
-                  className="p-1 rounded-lg text-[#B8AE9A] hover:text-white hover:bg-white/10 cursor-pointer"
+                  className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
                   title="Close square panel"
                 >
                   <X className="w-4 h-4" />
@@ -296,18 +321,18 @@ export function AutopsyView({
                         setPhaseFilter(isSelectedPhase ? 'All' : ph);
                         setShowAllSquareRows(false);
                       }}
-                      className={`text-left rounded-xl p-2.5 border transition-all cursor-pointer ${
+                      className={`text-left rounded-md p-2.5 border transition-colors cursor-pointer ${
                         isSelectedPhase
                           ? PHASE_BADGE[ph]
-                          : 'bg-[#131926]/90 border-[#F3C669]/18 hover:border-[#F3C669]/45 text-[#E5DAC4]'
+                          : 'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--ink-secondary)]'
                       }`}
                     >
-                      <div className="text-[11px] font-black uppercase">{ph}</div>
-                      <div className="font-mono-chess text-base font-extrabold text-[#FFF7E6] mt-0.5">
+                      <div className="text-[10px] font-bold uppercase tracking-wider">{ph}</div>
+                      <div className="font-mono-chess text-base font-bold text-[var(--ink-primary)] mt-0.5">
                         {list.length}{' '}
-                        <span className="text-[11px] font-bold text-[#B8AE9A]">({pct}%)</span>
+                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">({pct}%)</span>
                       </div>
-                      <div className="font-mono-chess text-[10px] text-[#B8AE9A] mt-0.5">
+                      <div className="font-mono-chess text-[10px] text-[var(--ink-muted)] mt-0.5">
                         avg -{avgWdl(list)}% WDL
                       </div>
                     </button>
@@ -316,11 +341,12 @@ export function AutopsyView({
               </div>
 
               {activeSquarePuzzles.length === 0 ? (
-                <div className="rounded-xl bg-[#131926]/80 border border-[#F3C669]/20 p-4 text-center font-hand text-lg text-[#D8CEBC]">
-                  No {phaseFilter} blunders landed on {selectedSquare}.{' '}
+                <div className="rounded-md bg-[var(--surface)] border border-[var(--border)] p-4 text-center text-xs text-[var(--ink-muted)]">
+                  No <strong>{phaseFilter}</strong> blunders landed on{' '}
+                  <span className="font-mono-chess">{selectedSquare}</span>.{' '}
                   <button
                     onClick={() => setPhaseFilter('All')}
-                    className="text-[#F3C669] hover:underline cursor-pointer"
+                    className="text-[var(--accent-text)] font-bold hover:underline cursor-pointer"
                   >
                     Show all phases
                   </button>
@@ -334,13 +360,13 @@ export function AutopsyView({
                         activeSquarePuzzles
                       )
                     }
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#E6B34B] to-[#F3C669] hover:brightness-110 text-[#121622] font-black text-xs tracking-wide transition-all cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2 px-4 rounded-md pro-btn-primary text-xs cursor-pointer"
                   >
-                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <Play className="w-3 h-3 fill-current" />
                     <span>
-                      DRILL {activeSquarePuzzles.length}{' '}
-                      {phaseFilter === 'All' ? '' : `${phaseFilter.toUpperCase()} `}
-                      {activeSquarePuzzles.length === 1 ? 'BLUNDER' : 'BLUNDERS'} ON {selectedSquare.toUpperCase()}
+                      Drill {activeSquarePuzzles.length}{' '}
+                      {phaseFilter === 'All' ? '' : `${phaseFilter} `}
+                      {activeSquarePuzzles.length === 1 ? 'Position' : 'Positions'} on {selectedSquare}
                     </span>
                   </button>
 
@@ -355,7 +381,7 @@ export function AutopsyView({
                       return (
                         <div
                           key={p.id}
-                          className="flex items-center gap-1.5 rounded-xl bg-[#131926]/90 border border-[#F3C669]/18 hover:border-[#F3C669]/55 px-2.5 py-2 transition-colors"
+                          className="flex items-center gap-1.5 rounded-md bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border-strong)] px-2.5 py-2 transition-colors"
                         >
                           <button
                             onClick={() =>
@@ -370,34 +396,34 @@ export function AutopsyView({
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span
-                                  className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border ${PHASE_BADGE[ph]}`}
+                                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${PHASE_BADGE[ph]}`}
                                 >
                                   {ph}
                                 </span>
-                                <span className="font-mono-chess text-xs">
-                                  <span className="text-red-400 line-through mr-1.5">
+                                <span className="font-mono-chess text-xs font-bold">
+                                  <span className="text-[var(--accent-text)] line-through mr-1.5">
                                     {p.move_played_san}
                                   </span>
-                                  <span className="text-lime-400 font-extrabold">
+                                  <span className="text-[var(--success-text)]">
                                     {p.best_move_san}
                                   </span>
                                 </span>
-                                <span className="font-mono-chess text-[10px] text-[#A89F8D]">
+                                <span className="font-mono-chess text-[10px] text-[var(--ink-muted)]">
                                   Game #{p.game_idx}
                                 </span>
                               </div>
                               {pat && (
-                                <div className="font-hand text-base text-[#D8CEBC] truncate leading-tight mt-0.5">
+                                <div className="text-[11px] font-semibold text-[var(--ink-muted)] truncate mt-0.5">
                                   {pat.short_name}
                                 </div>
                               )}
                             </div>
 
                             <div className="flex items-center gap-1 shrink-0">
-                              <span className="font-mono-chess text-xs font-extrabold text-red-400">
+                              <span className="font-mono-chess text-xs font-bold text-[var(--accent-text)]">
                                 -{p.wdl_drop}%
                               </span>
-                              <ChevronRight className="w-3.5 h-3.5 text-[#A89F8D]" />
+                              <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                             </div>
                           </button>
 
@@ -406,7 +432,7 @@ export function AutopsyView({
                             target="_blank"
                             rel="noopener noreferrer"
                             title={`Open Game #${p.game_idx} on Chess.com Analysis`}
-                            className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-lime-500/15 border border-lime-400/35 hover:bg-lime-500/25 text-lime-300 text-[10px] font-extrabold transition-colors"
+                            className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] text-[10px] font-bold transition-colors"
                           >
                             <ExternalLink className="w-3 h-3" />
                             <span>Chess.com</span>
@@ -419,11 +445,11 @@ export function AutopsyView({
                   {activeSquarePuzzles.length > 12 && (
                     <button
                       onClick={() => setShowAllSquareRows((v) => !v)}
-                      className="w-full py-1.5 font-hand text-base text-[#D8CEBC] hover:text-[#F3C669] transition-colors cursor-pointer"
+                      className="w-full py-1.5 text-xs font-bold text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
                     >
                       {showAllSquareRows
                         ? 'Show fewer'
-                        : `Show all ${activeSquarePuzzles.length} blunders on ${selectedSquare}`}
+                        : `Show all ${activeSquarePuzzles.length} positions on ${selectedSquare}`}
                     </button>
                   )}
                 </div>
@@ -432,12 +458,23 @@ export function AutopsyView({
           )}
         </div>
 
+        {/* Right Analytics Column */}
         <div className="lg:col-span-6 space-y-5">
-          <div className="rounded-2xl castle-glass p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-[#FFF7E6]">Phase Breakdown</h2>
-              <span className="font-hand text-base text-[#D8CEBC]">Click a phase to filter heatmap</span>
+          <div className="rounded-lg pro-card p-5 space-y-4">
+            <div className="flex items-baseline justify-between pb-3 border-b border-[var(--border)]">
+              <div>
+                <div className="font-mono-chess text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]">
+                  PHASE TELEMETRY
+                </div>
+                <h2 className="text-base font-extrabold text-[var(--ink-primary)] mt-0.5">
+                  Error Distribution by Game Phase
+                </h2>
+              </div>
+              <span className="font-note text-sm text-[var(--ink-muted)]">
+                ↳ click row to filter
+              </span>
             </div>
+
             {GAME_PHASES.map((ph) => {
               const item = stats.phaseMap[ph];
               const pct = Math.round((item.count / Math.max(1, puzzles.length)) * 100);
@@ -448,24 +485,24 @@ export function AutopsyView({
                   key={ph}
                   type="button"
                   onClick={() => setPhaseFilter(isSelected ? 'All' : ph)}
-                  className={`w-full text-left p-2.5 -mx-2.5 rounded-xl transition-colors cursor-pointer ${
-                    isSelected ? 'bg-[#F3C669]/15' : 'hover:bg-white/5'
+                  className={`w-full text-left p-2.5 -mx-2.5 rounded-md transition-colors cursor-pointer ${
+                    isSelected ? 'bg-[var(--surface-hover)]' : 'hover:bg-[var(--surface-subtle)]'
                   }`}
                 >
                   <div className="flex justify-between text-xs mb-1.5">
-                    <span className="font-black text-[#FFF7E6] uppercase tracking-wide">{ph}</span>
-                    <span className="font-mono-chess text-[#D8CEBC]">
-                      {item.count} errors ({pct}%) · avg -{avg}% WDL
+                    <span className="font-bold text-[var(--ink-primary)]">{ph}</span>
+                    <span className="font-mono-chess text-[var(--ink-muted)]">
+                      {item.count} ({pct}%) · avg -{avg}% WDL
                     </span>
                   </div>
-                  <div className="h-2.5 rounded-full bg-[#0A0E18] border border-white/5 overflow-hidden">
+                  <div className="h-2 rounded-full bg-[var(--border)] overflow-hidden">
                     <div
                       className={`h-full rounded-full ${
                         ph === 'Middlegame'
-                          ? 'bg-gradient-to-r from-red-700 to-red-500'
+                          ? 'bg-[#C90739]'
                           : ph === 'Opening'
-                            ? 'bg-gradient-to-r from-[#D99B26] to-[#F3C669]'
-                            : 'bg-gradient-to-r from-lime-600 to-lime-400'
+                            ? 'bg-amber-500'
+                            : 'bg-sky-500'
                       }`}
                       style={{ width: `${pct}%` }}
                     />
@@ -475,22 +512,37 @@ export function AutopsyView({
             })}
           </div>
 
-          <div className="rounded-2xl castle-glass p-5">
-            <h2 className="text-lg font-black text-[#FFF7E6] mb-3">Fastest Rating-Gain Targets</h2>
-            <div className="space-y-2.5">
-              {patterns.slice(0, 6).map((pat) => (
+          <div className="rounded-lg pro-card p-5">
+            <div className="pb-3 mb-3 border-b border-[var(--border)]">
+              <div className="font-mono-chess text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]">
+                PRIORITY RANKING
+              </div>
+              <h2 className="text-base font-extrabold text-[var(--ink-primary)] mt-0.5">
+                Highest Expected Rating-Gain Targets
+              </h2>
+            </div>
+
+            <div className="divide-y divide-[var(--border)]">
+              {patterns.slice(0, 6).map((pat, i) => (
                 <button
                   key={pat.cluster_id}
                   onClick={() => onStartBlocked(pat.cluster_id)}
-                  className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0A0E18]/80 border border-[#F3C669]/18 hover:border-[#F3C669]/60 text-left transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between gap-3 py-3 hover:bg-[var(--surface-subtle)] px-2 -mx-2 rounded text-left transition-colors cursor-pointer"
                 >
-                  <div>
-                    <div className="text-sm font-black text-[#FFF7E6]">{pat.title}</div>
-                    <div className="font-hand text-base text-[#D8CEBC] leading-tight mt-0.5">
-                      {pat.human_fixable_count} fixable · Maia {Math.round(pat.avg_human_fixability * 100)}%
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className="font-mono-chess text-xs font-bold text-[var(--ink-muted)] mt-0.5">
+                      0{i + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-[var(--ink-primary)] truncate">
+                        {pat.title}
+                      </div>
+                      <div className="text-[11px] text-[var(--ink-muted)] font-mono-chess mt-0.5">
+                        {pat.human_fixable_count} fixable · Maia {Math.round(pat.avg_human_fixability * 100)}%
+                      </div>
                     </div>
                   </div>
-                  <span className="font-mono-chess text-xs font-extrabold text-red-400 shrink-0">
+                  <span className="font-mono-chess text-xs font-bold text-[var(--accent-text)] shrink-0">
                     -{pat.avg_wdl_drop}% WDL
                   </span>
                 </button>
@@ -504,21 +556,26 @@ export function AutopsyView({
 }
 
 function KpiCard({
+  code,
   label,
   value,
   sub,
   accent,
 }: {
+  code: string;
   label: string;
   value: string;
   sub: string;
   accent: string;
 }) {
   return (
-    <div className="rounded-2xl castle-glass p-4">
-      <div className="text-xs font-extrabold text-[#D8CEBC] uppercase tracking-wider">{label}</div>
-      <div className={`font-mono-chess text-2xl font-extrabold mt-1 ${accent}`}>{value}</div>
-      <div className="font-hand text-base text-[#B8AE9A] mt-0.5 leading-tight">{sub}</div>
+    <div className="rounded-lg pro-card p-4">
+      <div className="flex items-center justify-between text-[10px] font-mono-chess font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+        <span>{label}</span>
+        <span>{code}</span>
+      </div>
+      <div className={`font-mono-chess text-2xl font-bold mt-1.5 ${accent}`}>{value}</div>
+      <div className="text-[11px] font-medium text-[var(--ink-muted)] mt-1">{sub}</div>
     </div>
   );
 }
