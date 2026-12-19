@@ -61,6 +61,9 @@ export function DojoBoard({
   const onMoveRef = useRef(onUserMove);
   onMoveRef.current = onUserMove;
 
+  // Only Ghost Twin mini-boards (no move handler) should ever be viewOnly
+  const isStaticBoard = !onUserMove;
+
   // Mount Chessground once
   useEffect(() => {
     if (!boardRef.current) return;
@@ -75,10 +78,16 @@ export function DojoBoard({
         visible: true,
         autoShapes: shapes,
       },
+      draggable: {
+        enabled: !isStaticBoard && interactive,
+      },
+      selectable: {
+        enabled: !isStaticBoard && interactive,
+      },
       movable: {
         free: false,
-        color: interactive ? turnColor : undefined,
-        dests: interactive ? dests : new Map(),
+        color: !isStaticBoard && interactive ? turnColor : undefined,
+        dests: !isStaticBoard && interactive ? dests : new Map(),
         showDests: true,
         events: {
           after: (orig, dest) => {
@@ -86,7 +95,7 @@ export function DojoBoard({
           },
         },
       },
-      viewOnly: !interactive,
+      viewOnly: isStaticBoard,
     };
 
     const api = Chessground(boardRef.current, config);
@@ -99,26 +108,33 @@ export function DojoBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Reconfigure smoothly on prop changes (0ms diff updates)
+  // Reconfigure smoothly without ever toggling viewOnly
   useEffect(() => {
     if (!apiRef.current) return;
+    const canMove = !isStaticBoard && interactive;
     apiRef.current.set({
       fen,
       orientation,
       turnColor,
       lastMove,
-      viewOnly: !interactive,
+      selected: undefined,
+      draggable: {
+        enabled: canMove,
+      },
+      selectable: {
+        enabled: canMove,
+      },
       movable: {
         free: false,
-        color: interactive ? turnColor : undefined,
-        dests: interactive ? dests : new Map(),
+        color: canMove ? turnColor : undefined,
+        dests: canMove ? dests : new Map(),
         showDests: true,
       },
       drawable: {
         autoShapes: shapes,
       },
     });
-  }, [fen, orientation, dests, turnColor, lastMove, shapes, interactive]);
+  }, [fen, orientation, dests, turnColor, lastMove, shapes, interactive, isStaticBoard]);
 
   const spotlightSet = useMemo(() => new Set(spotlightSquares), [spotlightSquares]);
   const gridSquares = useMemo(() => {
