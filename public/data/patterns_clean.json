@@ -1,0 +1,312 @@
+[
+  {
+    "cluster_id": 7,
+    "short_name": "Missed Freebies",
+    "title": "Missed Free Piece Captures",
+    "mental_checklist": "Always scan 'Checks, Captures, Attacks' first\u2014your opponent is leaving Queens, Rooks, and minor pieces hanging that you're walking past.",
+    "count": 295,
+    "human_fixable_count": 274,
+    "avg_wdl_drop": 37.9,
+    "avg_human_fixability": 0.86,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "missed_free_capture",
+      "opposite_wing_tunnel_vision",
+      "hung_piece_or_bad_trade",
+      "left_piece_hanging"
+    ],
+    "elo_leak_score": 17986.1,
+    "exemplar_puzzle_ids": [
+      "g606_p60",
+      "g627_p70",
+      "g35_p23",
+      "g292_p42",
+      "g40_p46",
+      "g525_p28"
+    ]
+  },
+  {
+    "cluster_id": 12,
+    "short_name": "Quiet Tactics",
+    "title": "Quiet Tactical & Positional Oversights",
+    "mental_checklist": "When there are no immediate captures or checks, look for king safety (castling), trapped pieces, and pawn breaks.",
+    "count": 589,
+    "human_fixable_count": 359,
+    "avg_wdl_drop": 25.0,
+    "avg_human_fixability": 0.56,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "positional_or_quiet_tactic",
+      "opposite_wing_tunnel_vision",
+      "long_range_sniper"
+    ],
+    "elo_leak_score": 16215.5,
+    "exemplar_puzzle_ids": [
+      "g384_p28",
+      "g53_p16",
+      "g738_p19",
+      "g633_p38",
+      "g821_p20",
+      "g838_p58"
+    ]
+  },
+  {
+    "cluster_id": 5,
+    "short_name": "Self-Hang",
+    "title": "Walked Straight Into a Capture (Self-Hang)",
+    "mental_checklist": "Pause 1 second on the destination square: trace every enemy pawn, knight, and long-range slider aimed at the square you're landing on.",
+    "count": 290,
+    "human_fixable_count": 191,
+    "avg_wdl_drop": 39.3,
+    "avg_human_fixability": 0.6,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "walked_into_capture",
+      "hung_piece_or_bad_trade",
+      "opposite_wing_tunnel_vision",
+      "backward_move_blindspot"
+    ],
+    "elo_leak_score": 13110.5,
+    "exemplar_puzzle_ids": [
+      "g633_p64",
+      "g2_p36",
+      "g163_p19",
+      "g636_p52",
+      "g176_p48",
+      "g272_p20"
+    ]
+  },
+  {
+    "cluster_id": 6,
+    "short_name": "Sniper Blindspot",
+    "title": "Cross-Board Tunnel Vision & Long-Range Snipers",
+    "mental_checklist": "Zoom out to the opposite wing! Before attacking on one side, scan the full diagonals/files of enemy Bishops, Queens, and Rooks on the other side.",
+    "count": 259,
+    "human_fixable_count": 177,
+    "avg_wdl_drop": 40.2,
+    "avg_human_fixability": 0.63,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "left_piece_hanging",
+      "opposite_wing_tunnel_vision",
+      "hung_piece_or_bad_trade",
+      "long_range_sniper"
+    ],
+    "elo_leak_score": 12269.8,
+    "exemplar_puzzle_ids": [
+      "g627_p74",
+      "g121_p49",
+      "g22_p26",
+      "g694_p67",
+      "g842_p54",
+      "g651_p43"
+    ]
+  },
+  {
+    "cluster_id": 8,
+    "short_name": "Hanging Pieces",
+    "title": "Left a Piece Hanging / Bad Trades",
+    "mental_checklist": "After your opponent moves, ask 'What is newly attacked or now undefended?' before continuing your own plan.",
+    "count": 368,
+    "human_fixable_count": 215,
+    "avg_wdl_drop": 30.7,
+    "avg_human_fixability": 0.55,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "hung_piece_or_bad_trade",
+      "left_piece_hanging",
+      "opposite_wing_tunnel_vision",
+      "allowed_forcing_check"
+    ],
+    "elo_leak_score": 11870.3,
+    "exemplar_puzzle_ids": [
+      "g450_p24",
+      "g347_p19",
+      "g252_p58",
+      "g439_p25",
+      "g348_p26",
+      "g641_p46"
+    ]
+  },
+  {
+    "cluster_id": 10,
+    "short_name": "Forcing Checks",
+    "title": "Forcing Checks, Skewers & Missed Promotions",
+    "mental_checklist": "Always calculate forcing checks and pawn promotions first\u2014both yours (to win tempo/material) and your opponent's counter-checks.",
+    "count": 291,
+    "human_fixable_count": 201,
+    "avg_wdl_drop": 35.2,
+    "avg_human_fixability": 0.61,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "allowed_forcing_check",
+      "missed_forcing_check",
+      "opposite_wing_tunnel_vision",
+      "backward_move_blindspot"
+    ],
+    "elo_leak_score": 11679.1,
+    "exemplar_puzzle_ids": [
+      "g226_p59",
+      "g494_p83",
+      "g349_p52",
+      "g804_p31",
+      "g503_p57",
+      "g399_p59"
+    ]
+  },
+  {
+    "cluster_id": 9,
+    "short_name": "Pins & Shield",
+    "title": "King-Shield Rupture & Pinned Defender Illusions",
+    "mental_checklist": "Don't push f/g/h pawns in front of your King casually, and verify every 'defender' isn't pinned to your King or Queen.",
+    "count": 365,
+    "human_fixable_count": 212,
+    "avg_wdl_drop": 26.8,
+    "avg_human_fixability": 0.54,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "king_shield_rupture",
+      "pinned_defender_illusion",
+      "opposite_wing_tunnel_vision",
+      "allowed_forcing_check"
+    ],
+    "elo_leak_score": 10290.3,
+    "exemplar_puzzle_ids": [
+      "g647_p49",
+      "g814_p16",
+      "g798_p22",
+      "g403_p35",
+      "g403_p31",
+      "g78_p25"
+    ]
+  },
+  {
+    "cluster_id": 1,
+    "short_name": "Mate Radar",
+    "title": "Checkmate Radar Failure (Missed & Allowed Mate in 1\u20132)",
+    "mental_checklist": "Before every move: scan both Kings for 1-move checkmates (especially f7/f2, g7/g2, and the back rank).",
+    "count": 81,
+    "human_fixable_count": 55,
+    "avg_wdl_drop": 57.6,
+    "avg_human_fixability": 0.63,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "allowed_mate_in_1",
+      "opposite_wing_tunnel_vision",
+      "long_range_sniper",
+      "back_rank_weakness"
+    ],
+    "elo_leak_score": 5238.2,
+    "exemplar_puzzle_ids": [
+      "g616_p22",
+      "g379_p79",
+      "g591_p53",
+      "g300_p37",
+      "g632_p48",
+      "g532_p56"
+    ]
+  },
+  {
+    "cluster_id": 2,
+    "short_name": "Suicidal Checks",
+    "title": "Suicidal Checks ('See a Check, Give a Check')",
+    "mental_checklist": "Stop clicking reflex checks! Count defenders on the checking square BEFORE giving check with your Queen, Rook, or minor piece.",
+    "count": 104,
+    "human_fixable_count": 63,
+    "avg_wdl_drop": 46.7,
+    "avg_human_fixability": 0.53,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "suicidal_check",
+      "walked_into_capture",
+      "hung_piece_or_bad_trade",
+      "opposite_wing_tunnel_vision"
+    ],
+    "elo_leak_score": 4776.6,
+    "exemplar_puzzle_ids": [
+      "g145_p45",
+      "g515_p68",
+      "g622_p39",
+      "g278_p86",
+      "g327_p49",
+      "g128_p31"
+    ]
+  },
+  {
+    "cluster_id": 4,
+    "short_name": "Back Rank",
+    "title": "Back-Rank Collapse",
+    "mental_checklist": "If your King has no luft (escape pawn pushed), never pull your last defender off the 1st/8th rank.",
+    "count": 79,
+    "human_fixable_count": 59,
+    "avg_wdl_drop": 36.0,
+    "avg_human_fixability": 0.62,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "allowed_forcing_check",
+      "back_rank_weakness",
+      "left_piece_hanging",
+      "long_range_sniper"
+    ],
+    "elo_leak_score": 3015.6,
+    "exemplar_puzzle_ids": [
+      "g442_p42",
+      "g653_p57",
+      "g273_p61",
+      "g327_p47",
+      "g653_p43",
+      "g795_p32"
+    ]
+  },
+  {
+    "cluster_id": 3,
+    "short_name": "Knight Forks",
+    "title": "Knight Fork Geometry Blindspot",
+    "mental_checklist": "Whenever an enemy Knight crosses the 4th/5th rank, check if your King + Queen/Rook sit on same-colored squares within 2 knight hops (especially c2/c7).",
+    "count": 64,
+    "human_fixable_count": 42,
+    "avg_wdl_drop": 39.9,
+    "avg_human_fixability": 0.61,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "knight_fork_geometry",
+      "allowed_forcing_check",
+      "opposite_wing_tunnel_vision",
+      "backward_move_blindspot"
+    ],
+    "elo_leak_score": 2668.5,
+    "exemplar_puzzle_ids": [
+      "g46_p19",
+      "g712_p14",
+      "g410_p18",
+      "g285_p52",
+      "g448_p69",
+      "g447_p35"
+    ]
+  },
+  {
+    "cluster_id": 11,
+    "short_name": "Backward Moves",
+    "title": "Backward Move Blindspot",
+    "mental_checklist": "Actively check retreating squares for Bishops, Queens, and Knights\u2014moving backward to defend or trap a piece is often the winning move.",
+    "count": 100,
+    "human_fixable_count": 44,
+    "avg_wdl_drop": 29.3,
+    "avg_human_fixability": 0.43,
+    "dominant_phase": "Middlegame",
+    "top_tags": [
+      "backward_move_blindspot",
+      "opposite_wing_tunnel_vision",
+      "long_range_sniper"
+    ],
+    "elo_leak_score": 2103.1,
+    "exemplar_puzzle_ids": [
+      "g235_p42",
+      "g836_p65",
+      "g655_p54",
+      "g693_p61",
+      "g359_p8",
+      "g688_p76"
+    ]
+  }
+]

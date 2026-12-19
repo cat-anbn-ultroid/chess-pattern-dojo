@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #0b0e14;
+    color: #f1f5f9;
+  }
+
+  .font-mono-chess {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Paid-tier Dark Slate & Emerald Chessground Theme */
+.dojo-board-wrap .cg-wrap {
+  width: 100%;
+  height: 100%;
+}
+
+.dojo-board-wrap cg-board {
+  background-color: #242c3c !important;
+  background-image: conic-gradient(
+    #323e54 90deg,
+    #1f2636 90deg 180deg,
+    #323e54 180deg 270deg,
+    #1f2636 270deg
+  ) !important;
+  background-size: 25% 25% !important;
+  border-radius: 6px;
+}
+
+.dojo-board-wrap cg-board square.last-move {
+  background-color: rgba(16, 185, 129, 0.28) !important;
+}
+
+.dojo-board-wrap cg-board square.selected {
+  background-color: rgba(56, 189, 248, 0.4) !important;
+}
+
+.dojo-board-wrap cg-board square.move-dest {
+  background: radial-gradient(rgba(16, 185, 129, 0.55) 20%, rgba(0, 0, 0, 0) 22%) !important;
+}
+
+.dojo-board-wrap cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 78%, rgba(16, 185, 129, 0.5) 80%) !important;
+}
+
+.dojo-board-wrap cg-board square.check {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(244, 63, 94, 0.85) 0%,
+    rgba(225, 29, 72, 0.45) 55%,
+    rgba(0, 0, 0, 0) 85%
+  ) !important;
+}
+
+.dojo-board-wrap coords {
+  color: rgba(148, 163, 184, 0.65) !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0e14;
+}
+::-webkit-scrollbar-thumb {
+  background: #232b3b;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
