@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Settings, Sun, Moon, ArrowRight } from 'lucide-react';
 import { ArchetypeGrid } from './components/ArchetypeGrid';
 import { PatternDojo } from './components/PatternDojo';
@@ -17,6 +17,18 @@ import type { AIConfig, DojoMode, PatternArchetype, Puzzle, ReviewRecord, ThemeM
 type Tab = 'archetypes' | 'dojo' | 'autopsy';
 
 const THEME_STORAGE_KEY = 'ghodabkl_theme_v1';
+const SOLVED_STORAGE_KEY = 'ghodabkl_solved_puzzles_v1';
+
+function loadSavedSolvedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(SOLVED_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 export function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -32,6 +44,7 @@ export function App() {
   const [patterns, setPatterns] = useState<PatternArchetype[]>([]);
   const [puzzles, setPuzzles] = useState<Puzzle[]>([]);
   const [reviews, setReviews] = useState<Record<string, ReviewRecord>>({});
+  const [extraSolvedIds, setExtraSolvedIds] = useState<string[]>(() => loadSavedSolvedIds());
   const [tab, setTab] = useState<Tab>('archetypes');
   const [dojoMode, setDojoMode] = useState<DojoMode>('blind_fsrs');
   const [selectedCluster, setSelectedCluster] = useState<number | null>(null);
@@ -41,6 +54,7 @@ export function App() {
     label: string;
     puzzles: Puzzle[];
     preserveAll?: boolean;
+    originTab?: 'archetypes' | 'autopsy';
   } | null>(null);
   const [aiConfig, setAiConfig] = useState<AIConfig>(() => loadAIConfig());
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -57,6 +71,28 @@ export function App() {
       setReviews(revs);
       setDataSource(source);
       setLoading(false);
+    });
+  }, []);
+
+  // Combined set of all remembered solved puzzles (both FSRS-reviewed and auto-marked on solve)
+  const solvedIds = useMemo(() => {
+    const s = new Set<string>(extraSolvedIds);
+    for (const id of Object.keys(reviews)) {
+      s.add(id);
+    }
+    return s;
+  }, [extraSolvedIds, reviews]);
+
+  const handleMarkSolved = useCallback((puzzleId: string) => {
+    setExtraSolvedIds((prev) => {
+      if (prev.includes(puzzleId)) return prev;
+      const next = [...prev, puzzleId];
+      try {
+        localStorage.setItem(SOLVED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore quota errors
+      }
+      return next;
     });
   }, []);
 
@@ -117,9 +153,10 @@ export function App() {
     label: string,
     filteredPuzzles: Puzzle[],
     startPuzzle?: Puzzle,
-    preserveAll?: boolean
+    preserveAll?: boolean,
+    originTab?: 'archetypes' | 'autopsy'
   ) => {
-    setCustomDrill({ label, puzzles: filteredPuzzles, preserveAll });
+    setCustomDrill({ label, puzzles: filteredPuzzles, preserveAll, originTab });
     setPriorityFrontPuzzle(startPuzzle ?? null);
     setDojoMode('blocked');
     setSelectedCluster(null);
@@ -136,8 +173,12 @@ export function App() {
 
   const handleRecordReview = (record: ReviewRecord) => {
     setReviews((prev) => ({ ...prev, [record.puzzle_id]: record }));
+    handleMarkSolved(record.puzzle_id);
     saveReviewRecord(record);
   };
+
+  const backTargetTab = customDrill?.originTab === 'autopsy' ? 'autopsy' : 'archetypes';
+  const backLabel = backTargetTab === 'autopsy' ? 'Heatmap' : 'Archetypes';
 
   return (
     <div className="relative min-h-screen text-[var(--ink-primary)] flex flex-col">
@@ -193,10 +234,9 @@ export function App() {
             </div>
           </div>
 
-          {/* Clean Architectural Navbar (NPTEL Pattern) */}
+          {/* Clean Architectural Navbar */}
           <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] backdrop-blur-md">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-              {/* Brand Wordmark + Cloaked Knight Logo */}
               <button
                 onClick={() => setTab('archetypes')}
                 className="flex items-center gap-3 cursor-pointer group"
@@ -218,7 +258,6 @@ export function App() {
                 </div>
               </button>
 
-              {/* Hairline Editorial Tab Navigation */}
               <nav className="flex items-center h-full gap-1 sm:gap-2">
                 {(
                   [
@@ -247,7 +286,6 @@ export function App() {
                 })}
               </nav>
 
-              {/* Right Controls: NPTEL Light/Dark Switch + Settings */}
               <div className="flex items-center gap-2">
                 <div className="inline-flex items-center rounded-md pro-panel p-0.5 text-[11px] font-bold">
                   <button
@@ -312,10 +350,12 @@ export function App() {
                 aiConfig={aiConfig}
                 humanFixableOnly={humanFixableOnly}
                 customQueueLabel={customDrill?.label ?? null}
+                backLabel={backLabel}
                 onToggleHumanFixable={() => setHumanFixableOnly((v) => !v)}
                 onRecordReview={handleRecordReview}
+                onMarkSolved={handleMarkSolved}
                 onJumpToPuzzle={handleJumpToPuzzle}
-                onBackToDashboard={() => setTab('archetypes')}
+                onBackToDashboard={() => setTab(backTargetTab)}
               />
             )}
 
@@ -323,13 +363,13 @@ export function App() {
               <AutopsyView
                 patterns={patterns}
                 puzzles={puzzles}
+                solvedIds={solvedIds}
                 onStartBlocked={handleStartBlocked}
                 onStartCustomDrill={handleStartCustomDrill}
               />
             )}
           </main>
 
-          {/* Clean Institutional Footer */}
           <footer className="border-t border-[var(--border)] bg-[var(--surface)] mt-8">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
               <div className="flex items-center gap-2 font-semibold">
@@ -355,6 +395,8 @@ export function App() {
             }}
             onResetProgress={() => {
               clearLocalReviews();
+              localStorage.removeItem(SOLVED_STORAGE_KEY);
+              setExtraSolvedIds([]);
               setReviews({});
             }}
             onClose={() => setSettingsOpen(false)}

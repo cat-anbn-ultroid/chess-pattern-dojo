@@ -27,19 +27,36 @@ interface DojoBoardProps {
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
-function evalToWhitePct(ev?: EngineEval | null): { pct: number; label: string } {
-  if (!ev) return { pct: 50, label: '0.0' };
+export function formatEvalScore(ev?: EngineEval | null): string {
+  if (!ev) return '0.0';
   if (ev.mate !== null) {
+    if (ev.mate === 0) return '#';
+    return `${ev.mate > 0 ? '+' : '-'}M${Math.abs(ev.mate)}`;
+  }
+  if (ev.cp === null) return '0.0';
+  const score = (ev.cp / 100).toFixed(1);
+  return ev.cp > 0 ? `+${score}` : score;
+}
+
+function evalToWhitePct(ev?: EngineEval | null): { whitePct: number; label: string; whiteWinning: boolean } {
+  if (!ev) return { whitePct: 50, label: '0.0', whiteWinning: true };
+  if (ev.mate !== null) {
+    const whiteWins = ev.mate > 0;
     return {
-      pct: ev.mate > 0 ? 98 : 2,
-      label: `M${Math.abs(ev.mate)}`,
+      whitePct: whiteWins ? 98 : 2,
+      label: ev.mate === 0 ? '#' : `M${Math.abs(ev.mate)}`,
+      whiteWinning: whiteWins,
     };
   }
-  if (ev.cp === null) return { pct: 50, label: '0.0' };
+  if (ev.cp === null) return { whitePct: 50, label: '0.0', whiteWinning: true };
   const clamped = Math.max(-1000, Math.min(1000, ev.cp));
-  const pct = 50 + 48 * (2 / (1 + Math.exp(-0.004 * clamped)) - 1);
-  const score = (ev.cp / 100).toFixed(1);
-  return { pct, label: ev.cp > 0 ? `+${score}` : score };
+  const whitePct = 50 + 47 * (2 / (1 + Math.exp(-0.004 * clamped)) - 1);
+  const absScore = Math.abs(ev.cp / 100).toFixed(1);
+  return {
+    whitePct,
+    label: ev.cp === 0 ? '0.0' : absScore,
+    whiteWinning: ev.cp >= 0,
+  };
 }
 
 export function DojoBoard({
@@ -147,25 +164,46 @@ export function DojoBoard({
   }, [orientation]);
 
   const evalInfo = evalToWhitePct(engineEval);
-  const bottomPct = orientation === 'white' ? evalInfo.pct : 100 - evalInfo.pct;
+  // White is ALWAYS light (#f4f6f8), Black is ALWAYS dark (#1b212d).
+  // Bottom half corresponds to `orientation` (your side).
+  const bottomPct = orientation === 'white' ? evalInfo.whitePct : 100 - evalInfo.whitePct;
+  const topBg = orientation === 'white' ? '#1b212d' : '#f4f6f8';
+  const bottomBg = orientation === 'white' ? '#f4f6f8' : '#1b212d';
+  const labelAtBottom =
+    (orientation === 'white' && evalInfo.whiteWinning) ||
+    (orientation === 'black' && !evalInfo.whiteWinning);
+  const labelColor = labelAtBottom
+    ? orientation === 'white'
+      ? '#0f172a'
+      : '#f8fafc'
+    : orientation === 'white'
+      ? '#f8fafc'
+      : '#0f172a';
 
   return (
     <div className="flex items-stretch gap-2 w-full max-w-[560px] mx-auto select-none">
       {showEvalBar && (
         <div
-          className="relative w-6 shrink-0 rounded overflow-hidden bg-[#1e2430] border border-[var(--border-strong)] flex flex-col justify-end"
-          title={engineEval ? `Stockfish depth ${engineEval.depth}: ${evalInfo.label}` : 'Engine eval'}
+          className="relative w-7 shrink-0 rounded overflow-hidden border border-[var(--border-strong)] flex flex-col justify-end"
+          style={{ backgroundColor: topBg }}
+          title={
+            engineEval
+              ? `Stockfish depth ${engineEval.depth}: ${formatEvalScore(engineEval)}`
+              : 'Stockfish engine evaluating...'
+          }
         >
           <div
             className="w-full transition-all duration-500 ease-out"
             style={{
               height: `${bottomPct}%`,
-              backgroundColor: orientation === 'white' ? '#f1f5f9' : '#111827',
+              backgroundColor: bottomBg,
             }}
           />
+          {/* Midpoint 0.00 reference tick */}
+          <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[1px] bg-[#C90739]/55" />
           <div
-            className="absolute inset-x-0 top-1 text-center font-mono-chess text-[9px] font-bold tracking-tighter pointer-events-none"
-            style={{ color: bottomPct > 85 ? '#0f172a' : '#e2e8f0' }}
+            className={`absolute inset-x-0 ${labelAtBottom ? 'bottom-1' : 'top-1'} text-center font-mono-chess text-[9px] font-bold tracking-tighter pointer-events-none leading-none`}
+            style={{ color: labelColor }}
           >
             {evalInfo.label}
           </div>

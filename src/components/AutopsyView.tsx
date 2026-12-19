@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Play, X, ChevronRight, Crosshair, ExternalLink } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Play, X, ChevronRight, Crosshair, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { getChessComAnalysisUrl } from '../lib/chessCom';
 import type { PatternArchetype, Puzzle } from '../types';
 
@@ -9,8 +9,15 @@ type PhaseFilter = 'All' | GamePhase;
 interface AutopsyViewProps {
   patterns: PatternArchetype[];
   puzzles: Puzzle[];
+  solvedIds: Set<string>;
   onStartBlocked: (clusterId: number) => void;
-  onStartCustomDrill: (label: string, filteredPuzzles: Puzzle[], startPuzzle?: Puzzle) => void;
+  onStartCustomDrill: (
+    label: string,
+    filteredPuzzles: Puzzle[],
+    startPuzzle?: Puzzle,
+    preserveAll?: boolean,
+    originTab?: 'archetypes' | 'autopsy'
+  ) => void;
 }
 
 interface SquareBucket {
@@ -20,16 +27,17 @@ interface SquareBucket {
   Endgame: Puzzle[];
 }
 
+const HEATMAP_UI_KEY = 'ghodabkl_heatmap_ui_v1';
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 const GAME_PHASES: readonly GamePhase[] = ['Opening', 'Middlegame', 'Endgame'];
 const PHASE_TABS: readonly PhaseFilter[] = ['All', 'Opening', 'Middlegame', 'Endgame'];
 
 const PHASE_RGB: Record<PhaseFilter, string> = {
-  All: '201, 7, 57',        // NPTEL Crimson
-  Opening: '217, 119, 6',   // Amber
-  Middlegame: '201, 7, 57', // NPTEL Crimson
-  Endgame: '2, 132, 199',   // Academic Blue
+  All: '201, 7, 57',
+  Opening: '217, 119, 6',
+  Middlegame: '201, 7, 57',
+  Endgame: '2, 132, 199',
 };
 
 const PHASE_BADGE: Record<GamePhase, string> = {
@@ -44,15 +52,49 @@ function avgWdl(list: Puzzle[]): string {
   return (sum / list.length).toFixed(1);
 }
 
+function loadHeatmapUiState(): { phaseFilter: PhaseFilter; selectedSquare: string | null } {
+  try {
+    const raw = localStorage.getItem(HEATMAP_UI_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { phaseFilter?: string; selectedSquare?: string | null };
+      const pf = PHASE_TABS.includes(parsed.phaseFilter as PhaseFilter)
+        ? (parsed.phaseFilter as PhaseFilter)
+        : 'All';
+      const sq =
+        typeof parsed.selectedSquare === 'string' && parsed.selectedSquare.length === 2
+          ? parsed.selectedSquare
+          : null;
+      return { phaseFilter: pf, selectedSquare: sq };
+    }
+  } catch {
+    // ignore
+  }
+  return { phaseFilter: 'All', selectedSquare: null };
+}
+
 export function AutopsyView({
   patterns,
   puzzles,
+  solvedIds,
   onStartBlocked,
   onStartCustomDrill,
 }: AutopsyViewProps) {
-  const [phaseFilter, setPhaseFilter] = useState<PhaseFilter>('All');
-  const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+  const initialUi = useMemo(() => loadHeatmapUiState(), []);
+  const [phaseFilter, setPhaseFilter] = useState<PhaseFilter>(initialUi.phaseFilter);
+  const [selectedSquare, setSelectedSquare] = useState<string | null>(initialUi.selectedSquare);
   const [showAllSquareRows, setShowAllSquareRows] = useState(false);
+
+  // Remember selected square & phase filter across navigation and reloads
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        HEATMAP_UI_KEY,
+        JSON.stringify({ phaseFilter, selectedSquare })
+      );
+    } catch {
+      // ignore
+    }
+  }, [phaseFilter, selectedSquare]);
 
   const uniqueGames = useMemo(() => new Set(puzzles.map((p) => p.game_idx)).size, [puzzles]);
 
@@ -94,31 +136,52 @@ export function AutopsyView({
   }, [squareIndex, phaseFilter]);
 
   const stats = useMemo(() => {
-    const phaseMap: Record<GamePhase, { count: number; wdl: number }> = {
-      Opening: { count: 0, wdl: 0 },
-      Middlegame: { count: 0, wdl: 0 },
-      Endgame: { count: 0, wdl: 0 },
+    const phaseMap: Record<GamePhase, { count: number; wdl: number; solved: number }> = {
+      Opening: { count: 0, wdl: 0, solved: 0 },
+      Middlegame: { count: 0, wdl: 0, solved: 0 },
+      Endgame: { count: 0, wdl: 0, solved: 0 },
     };
     let whiteCount = 0;
     let blackCount = 0;
     let blunders = 0;
     let mistakes = 0;
+    let totalSolved = 0;
 
     for (const p of puzzles) {
+      const isSolved = solvedIds.has(p.id);
+      if (isSolved) totalSolved += 1;
       if (p.phase === 'Opening' || p.phase === 'Middlegame' || p.phase === 'Endgame') {
         phaseMap[p.phase].count += 1;
         phaseMap[p.phase].wdl += p.wdl_drop;
+        if (isSolved) phaseMap[p.phase].solved += 1;
       }
       if (p.my_color === 'white') whiteCount += 1;
       else blackCount += 1;
       if (p.severity === 'blunder') blunders += 1;
       else mistakes += 1;
     }
-    return { phaseMap, whiteCount, blackCount, blunders, mistakes };
-  }, [puzzles]);
+    return { phaseMap, whiteCount, blackCount, blunders, mistakes, totalSolved };
+  }, [puzzles, solvedIds]);
+
+  const activePhaseTotal =
+    phaseFilter === 'All' ? puzzles.length : stats.phaseMap[phaseFilter].count;
+  const activePhaseSolved =
+    phaseFilter === 'All' ? stats.totalSolved : stats.phaseMap[phaseFilter].solved;
+  const activePhasePct =
+    activePhaseTotal > 0 ? Math.round((activePhaseSolved / activePhaseTotal) * 100) : 0;
 
   const selectedBucket = selectedSquare ? squareIndex[selectedSquare] : null;
   const activeSquarePuzzles = selectedBucket ? selectedBucket[phaseFilter] : [];
+  const activeSquareUnsolved = useMemo(
+    () => activeSquarePuzzles.filter((p) => !solvedIds.has(p.id)),
+    [activeSquarePuzzles, solvedIds]
+  );
+  const activeSquareSolvedCount = activeSquarePuzzles.length - activeSquareUnsolved.length;
+  const activeSquareSolvedPct =
+    activeSquarePuzzles.length > 0
+      ? Math.round((activeSquareSolvedCount / activeSquarePuzzles.length) * 100)
+      : 0;
+
   const visibleRows = showAllSquareRows ? activeSquarePuzzles : activeSquarePuzzles.slice(0, 12);
 
   const handleSquareClick = (sq: string) => {
@@ -146,9 +209,9 @@ export function AutopsyView({
         />
         <KpiCard
           code="03"
-          label="Human-Fixable (Maia)"
-          value={puzzles.filter((p) => p.maia_human_spots_best >= 0.55).length.toLocaleString()}
-          sub="Highest Elo-per-hour ROI"
+          label="Positions Cleared"
+          value={`${stats.totalSolved.toLocaleString()}`}
+          sub={`${Math.round((stats.totalSolved / Math.max(1, puzzles.length)) * 100)}% of full blunder map`}
           accent="text-[var(--success-text)]"
         />
         <KpiCard
@@ -172,35 +235,55 @@ export function AutopsyView({
                 8×8 Blunder Destination Heatmap
               </h2>
             </div>
-            <span className="font-note text-base text-[var(--ink-muted)] shrink-0">
-              ↙ click any square
-            </span>
+            <div className="text-right shrink-0">
+              <div className="font-mono-chess text-xs font-bold text-[var(--success-text)]">
+                {activePhaseSolved}/{activePhaseTotal} cleared
+              </div>
+              <div className="font-note text-sm text-[var(--ink-muted)] leading-none mt-0.5">
+                ↙ click any square
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-4 gap-1 p-1 rounded-md pro-panel">
-            {PHASE_TABS.map((tab) => {
-              const count = tab === 'All' ? puzzles.length : stats.phaseMap[tab].count;
-              const isActive = phaseFilter === tab;
-              return (
-                <button
-                  key={tab}
-                  onClick={() => {
-                    setPhaseFilter(tab);
-                    setShowAllSquareRows(false);
-                  }}
-                  className={`flex flex-col items-center py-1.5 px-1 rounded text-xs font-bold transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-[var(--accent)] text-white'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                  }`}
-                >
-                  <span>{tab}</span>
-                  <span className={`font-mono-chess text-[10px] ${isActive ? 'opacity-85' : 'opacity-70'}`}>
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="space-y-2">
+            <div className="grid grid-cols-4 gap-1 p-1 rounded-md pro-panel">
+              {PHASE_TABS.map((tab) => {
+                const count = tab === 'All' ? puzzles.length : stats.phaseMap[tab].count;
+                const isActive = phaseFilter === tab;
+                return (
+                  <button
+                    key={tab}
+                    onClick={() => {
+                      setPhaseFilter(tab);
+                      setShowAllSquareRows(false);
+                    }}
+                    className={`flex flex-col items-center py-1.5 px-1 rounded text-xs font-bold transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                    }`}
+                  >
+                    <span>{tab}</span>
+                    <span className={`font-mono-chess text-[10px] ${isActive ? 'opacity-85' : 'opacity-70'}`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Subtle overall heatmap progress hairline */}
+            <div className="flex items-center gap-2.5 px-0.5">
+              <div className="flex-1 h-[3px] rounded-full bg-[var(--border)] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[var(--success)] transition-all duration-500"
+                  style={{ width: `${activePhasePct}%` }}
+                />
+              </div>
+              <span className="font-mono-chess text-[10px] font-semibold text-[var(--ink-muted)] shrink-0">
+                {activePhasePct}%
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-8 gap-1 aspect-square max-w-[430px] mx-auto">
@@ -208,8 +291,13 @@ export function AutopsyView({
               FILES.map((f) => {
                 const sq = `${f}${r}`;
                 const bucket = squareIndex[sq];
-                const count = bucket ? bucket[phaseFilter].length : 0;
+                const list = bucket ? bucket[phaseFilter] : [];
+                const count = list.length;
                 const totalAll = bucket ? bucket.All.length : 0;
+                const solvedOnSq = count > 0 ? list.reduce((acc, p) => acc + (solvedIds.has(p.id) ? 1 : 0), 0) : 0;
+                const solvedPct = count > 0 ? Math.round((solvedOnSq / count) * 100) : 0;
+                const fullyCleared = count > 0 && solvedOnSq === count;
+
                 const intensity = count / maxHeat;
                 const isSelected = selectedSquare === sq;
 
@@ -227,7 +315,7 @@ export function AutopsyView({
                     onClick={() => handleSquareClick(sq)}
                     title={
                       bucket
-                        ? `${sq}: ${count} ${phaseFilter === 'All' ? 'total' : phaseFilter} blunders (Opening ${bucket.Opening.length} · Mid ${bucket.Middlegame.length} · End ${bucket.Endgame.length})`
+                        ? `${sq}: ${count} ${phaseFilter === 'All' ? 'total' : phaseFilter} blunders · ${solvedOnSq}/${count} solved (${solvedPct}%)`
                         : `${sq}: 0 blunders`
                     }
                     className={`relative rounded flex flex-col items-center justify-center overflow-hidden border transition-all ${
@@ -244,6 +332,24 @@ export function AutopsyView({
                           : `rgba(${PHASE_RGB[phaseFilter]}, ${0.14 + intensity * 0.78})`,
                     }}
                   >
+                    {/* Subtle top-edge emerald progress bar for solved blunders on this square */}
+                    {solvedOnSq > 0 && (
+                      <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-black/20">
+                        <div
+                          className="h-full bg-emerald-400 transition-all duration-500"
+                          style={{ width: `${Math.max(10, solvedPct)}%` }}
+                        />
+                      </div>
+                    )}
+
+                    {/* Tiny subtle emerald dot when 100% cleared */}
+                    {fullyCleared && (
+                      <span
+                        className="pointer-events-none absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-sm"
+                        aria-label="Square cleared"
+                      />
+                    )}
+
                     <span
                       className="font-mono-chess text-[9px] leading-none"
                       style={{ color: useLightInk ? 'rgba(255,255,255,0.82)' : 'var(--ink-muted)' }}
@@ -270,19 +376,24 @@ export function AutopsyView({
             )}
           </div>
 
-          {phaseFilter === 'All' && (
-            <div className="flex items-center justify-center gap-5 text-[11px] font-semibold text-[var(--ink-muted)]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2 rounded-sm bg-amber-500" /> Opening
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2 rounded-sm bg-[#C90739]" /> Middlegame
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2 rounded-sm bg-sky-500" /> Endgame
-              </span>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[11px] font-semibold text-[var(--ink-muted)]">
+            {phaseFilter === 'All' && (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2 rounded-sm bg-amber-500" /> Opening
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2 rounded-sm bg-[#C90739]" /> Middlegame
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2 rounded-sm bg-sky-500" /> Endgame
+                </span>
+              </>
+            )}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-[3px] rounded-full bg-emerald-400" /> Top edge = solved progress
+            </span>
+          </div>
 
           {selectedSquare && selectedBucket && (
             <div className="mt-2 rounded-md pro-panel p-4 space-y-4 border-[var(--accent-border)]">
@@ -293,7 +404,7 @@ export function AutopsyView({
                     <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
                       Square <span className="font-mono-chess text-[var(--accent-text)]">{selectedSquare}</span>{' '}
                       <span className="font-semibold text-[var(--ink-muted)]">
-                        · {selectedBucket.All.length} total errors
+                        · {activeSquareSolvedCount}/{activeSquarePuzzles.length} cleared ({activeSquareSolvedPct}%)
                       </span>
                     </h3>
                   </div>
@@ -308,9 +419,20 @@ export function AutopsyView({
                 </button>
               </div>
 
+              {/* Subtle square mastery progress bar */}
+              {activeSquarePuzzles.length > 0 && (
+                <div className="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[var(--success)] transition-all duration-500"
+                    style={{ width: `${activeSquareSolvedPct}%` }}
+                  />
+                </div>
+              )}
+
               <div className="grid grid-cols-3 gap-2">
                 {GAME_PHASES.map((ph) => {
                   const list = selectedBucket[ph];
+                  const solvedInPh = list.reduce((acc, p) => acc + (solvedIds.has(p.id) ? 1 : 0), 0);
                   const pct = Math.round((list.length / Math.max(1, selectedBucket.All.length)) * 100);
                   const isSelectedPhase = phaseFilter === ph;
                   return (
@@ -333,7 +455,13 @@ export function AutopsyView({
                         <span className="text-[11px] font-medium text-[var(--ink-muted)]">({pct}%)</span>
                       </div>
                       <div className="font-mono-chess text-[10px] text-[var(--ink-muted)] mt-0.5">
-                        avg -{avgWdl(list)}% WDL
+                        {solvedInPh > 0 ? (
+                          <span className="text-[var(--success-text)] font-bold">
+                            {solvedInPh}/{list.length} solved
+                          </span>
+                        ) : (
+                          <span>avg -{avgWdl(list)}% WDL</span>
+                        )}
                       </div>
                     </button>
                   );
@@ -353,27 +481,55 @@ export function AutopsyView({
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  <button
-                    onClick={() =>
-                      onStartCustomDrill(
-                        `Square ${selectedSquare} · ${phaseFilter}`,
-                        activeSquarePuzzles
-                      )
-                    }
-                    className="w-full inline-flex items-center justify-center gap-2 py-2 px-4 rounded-md pro-btn-primary text-xs cursor-pointer"
-                  >
-                    <Play className="w-3 h-3 fill-current" />
-                    <span>
-                      Drill {activeSquarePuzzles.length}{' '}
-                      {phaseFilter === 'All' ? '' : `${phaseFilter} `}
-                      {activeSquarePuzzles.length === 1 ? 'Position' : 'Positions'} on {selectedSquare}
-                    </span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        const targetList =
+                          activeSquareUnsolved.length > 0 ? activeSquareUnsolved : activeSquarePuzzles;
+                        onStartCustomDrill(
+                          `Square ${selectedSquare} · ${phaseFilter}`,
+                          targetList,
+                          undefined,
+                          true,
+                          'autopsy'
+                        );
+                      }}
+                      className="flex-1 inline-flex items-center justify-center gap-2 py-2 px-4 rounded-md pro-btn-primary text-xs cursor-pointer"
+                    >
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>
+                        {activeSquareUnsolved.length > 0 && activeSquareSolvedCount > 0
+                          ? `Continue ${activeSquareUnsolved.length} Unsolved on ${selectedSquare}`
+                          : activeSquareUnsolved.length === 0
+                            ? `Re-Drill All ${activeSquarePuzzles.length} Cleared on ${selectedSquare}`
+                            : `Drill ${activeSquarePuzzles.length} ${phaseFilter === 'All' ? '' : `${phaseFilter} `}${activeSquarePuzzles.length === 1 ? 'Position' : 'Positions'} on ${selectedSquare}`}
+                      </span>
+                    </button>
+
+                    {activeSquareSolvedCount > 0 && activeSquareUnsolved.length > 0 && (
+                      <button
+                        onClick={() =>
+                          onStartCustomDrill(
+                            `Square ${selectedSquare} · ${phaseFilter} (All)`,
+                            activeSquarePuzzles,
+                            undefined,
+                            true,
+                            'autopsy'
+                          )
+                        }
+                        className="px-3 py-2 rounded-md pro-btn-outline text-xs shrink-0 cursor-pointer"
+                        title="Drill all positions including solved ones"
+                      >
+                        All {activeSquarePuzzles.length}
+                      </button>
+                    )}
+                  </div>
 
                   <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
                     {visibleRows.map((p) => {
                       const pat = patternsMap.get(p.cluster_id);
                       const chessCom = getChessComAnalysisUrl(p);
+                      const isSolved = solvedIds.has(p.id);
                       const ph =
                         p.phase === 'Opening' || p.phase === 'Middlegame' || p.phase === 'Endgame'
                           ? p.phase
@@ -381,20 +537,32 @@ export function AutopsyView({
                       return (
                         <div
                           key={p.id}
-                          className="flex items-center gap-1.5 rounded-md bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border-strong)] px-2.5 py-2 transition-colors"
+                          className={`flex items-center gap-1.5 rounded-md bg-[var(--surface)] border px-2.5 py-2 transition-colors ${
+                            isSolved
+                              ? 'border-[var(--success-border)] opacity-85'
+                              : 'border-[var(--border)] hover:border-[var(--border-strong)]'
+                          }`}
                         >
                           <button
                             onClick={() =>
                               onStartCustomDrill(
                                 `Square ${selectedSquare} · ${phaseFilter}`,
                                 activeSquarePuzzles,
-                                p
+                                p,
+                                true,
+                                'autopsy'
                               )
                             }
                             className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left cursor-pointer"
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
+                                {isSolved && (
+                                  <CheckCircle2
+                                    className="w-3.5 h-3.5 text-[var(--success-text)] shrink-0"
+                                    aria-label="Solved"
+                                  />
+                                )}
                                 <span
                                   className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${PHASE_BADGE[ph]}`}
                                 >
@@ -490,7 +658,14 @@ export function AutopsyView({
                   }`}
                 >
                   <div className="flex justify-between text-xs mb-1.5">
-                    <span className="font-bold text-[var(--ink-primary)]">{ph}</span>
+                    <span className="font-bold text-[var(--ink-primary)]">
+                      {ph}
+                      {item.solved > 0 && (
+                        <span className="ml-2 font-mono-chess text-[10px] text-[var(--success-text)]">
+                          ({item.solved} cleared)
+                        </span>
+                      )}
+                    </span>
                     <span className="font-mono-chess text-[var(--ink-muted)]">
                       {item.count} ({pct}%) · avg -{avg}% WDL
                     </span>

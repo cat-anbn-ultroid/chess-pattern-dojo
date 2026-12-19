@@ -2,67 +2,105 @@ import type { EngineEval } from '../types';
 
 type EvalCallback = (ev: EngineEval) => void;
 
+interface PendingSearch {
+  id: number;
+  fen: string;
+  depth: number;
+  onEval: EvalCallback;
+}
+
 class BrowserStockfish {
   private worker: Worker | null = null;
   private ready = false;
-  private initializing = false;
   private failed = false;
+  private initPromise: Promise<boolean> | null = null;
+
+  private searchSeq = 0;
+  private activeSearchId = 0;
+  private waitingForReadyOk = false;
+  private pendingSearch: PendingSearch | null = null;
   private currentCb: EvalCallback | null = null;
   private currentTurn: 'w' | 'b' = 'w';
   private latestEval: EngineEval = { cp: null, mate: null, depth: 0, bestMove: null };
 
-  async init(): Promise<boolean> {
-    if (this.ready) return true;
-    if (this.failed || this.initializing) return false;
-    this.initializing = true;
+  init(): Promise<boolean> {
+    if (this.ready) return Promise.resolve(true);
+    if (this.failed) return Promise.resolve(false);
+    if (this.initPromise) return this.initPromise;
 
-    try {
-      const res = await fetch('/stockfish/manifest.json');
-      if (!res.ok) throw new Error('Stockfish manifest not built yet');
-      const { workerFile } = (await res.json()) as { workerFile: string };
+    this.initPromise = (async () => {
+      try {
+        const res = await fetch('/stockfish/manifest.json');
+        if (!res.ok) throw new Error(`Stockfish manifest HTTP ${res.status}`);
+        const { workerFile } = (await res.json()) as { workerFile: string };
 
-      return await new Promise<boolean>((resolve) => {
-        const w = new Worker(workerFile);
-        this.worker = w;
-        const timeout = setTimeout(() => {
-          this.failed = true;
-          this.initializing = false;
-          resolve(false);
-        }, 8000);
+        return await new Promise<boolean>((resolve) => {
+          const w = new Worker(workerFile);
+          this.worker = w;
+          let settled = false;
 
-        w.onmessage = (e: MessageEvent<string>) => {
-          const line = String(e.data || '');
-          if (line.includes('uciok')) {
-            w.postMessage('setoption name Threads value 1');
-            w.postMessage('isready');
-          } else if (line.includes('readyok') && !this.ready) {
-            clearTimeout(timeout);
-            this.ready = true;
-            this.initializing = false;
-            resolve(true);
-          } else {
-            this.parseLine(line);
-          }
-        };
+          const timeout = window.setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            this.failed = true;
+            console.warn('[stockfish] Worker init timed out');
+            resolve(false);
+          }, 15000);
 
-        w.onerror = () => {
-          clearTimeout(timeout);
-          this.failed = true;
-          this.initializing = false;
-          resolve(false);
-        };
+          w.onmessage = (e: MessageEvent<string>) => {
+            const raw = String(e.data || '');
+            for (const line of raw.split(/\r?\n/)) {
+              if (!line) continue;
+              if (!this.ready) {
+                if (line.includes('uciok')) {
+                  w.postMessage('isready');
+                } else if (line.includes('readyok')) {
+                  if (!settled) {
+                    settled = true;
+                    window.clearTimeout(timeout);
+                    this.ready = true;
+                    resolve(true);
+                  }
+                }
+              } else {
+                this.handleWorkerLine(line);
+              }
+            }
+          };
 
-        w.postMessage('uci');
-      });
-    } catch {
-      this.failed = true;
-      this.initializing = false;
-      return false;
-    }
+          w.onerror = (err) => {
+            console.warn('[stockfish] Worker error:', err);
+            if (!settled) {
+              settled = true;
+              window.clearTimeout(timeout);
+              this.failed = true;
+              resolve(false);
+            }
+          };
+
+          w.postMessage('uci');
+        });
+      } catch (err) {
+        console.warn('[stockfish] Init failed:', err);
+        this.failed = true;
+        return false;
+      }
+    })();
+
+    return this.initPromise;
   }
 
-  private parseLine(line: string) {
-    if (!this.currentCb) return;
+  private handleWorkerLine(line: string) {
+    if (line === 'readyok') {
+      if (this.waitingForReadyOk) {
+        this.waitingForReadyOk = false;
+        this.launchPendingIfAny();
+      }
+      return;
+    }
+
+    // Ignore stale info lines while stopping a previous search
+    if (this.waitingForReadyOk || !this.currentCb) return;
 
     if (line.startsWith('info ') && line.includes(' score ')) {
       const depthMatch = line.match(/\bdepth (\d+)/);
@@ -99,22 +137,42 @@ class BrowserStockfish {
     }
   }
 
+  private launchPendingIfAny() {
+    if (!this.worker || !this.pendingSearch) return;
+    const req = this.pendingSearch;
+    this.pendingSearch = null;
+    if (req.id !== this.activeSearchId) return;
+
+    this.currentTurn = req.fen.split(' ')[1] === 'b' ? 'b' : 'w';
+    this.latestEval = { cp: null, mate: null, depth: 0, bestMove: null };
+    this.currentCb = req.onEval;
+    this.worker.postMessage(`position fen ${req.fen}`);
+    this.worker.postMessage(`go depth ${req.depth}`);
+  }
+
   async analyze(fen: string, depth: number, onEval: EvalCallback): Promise<void> {
+    const myId = ++this.searchSeq;
+    this.activeSearchId = myId;
+    this.pendingSearch = { id: myId, fen, depth, onEval };
+    this.currentCb = null;
+
     const ok = await this.init();
     if (!ok || !this.worker) return;
+    // Another newer analyze() or stop() superseded us while init() was awaiting
+    if (myId !== this.activeSearchId) return;
+
+    this.waitingForReadyOk = true;
     this.worker.postMessage('stop');
-    this.currentTurn = fen.split(' ')[1] === 'b' ? 'b' : 'w';
-    this.latestEval = { cp: null, mate: null, depth: 0, bestMove: null };
-    this.currentCb = onEval;
-    this.worker.postMessage(`position fen ${fen}`);
-    this.worker.postMessage(`go depth ${depth}`);
+    this.worker.postMessage('isready');
   }
 
   stop() {
+    this.activeSearchId = ++this.searchSeq;
+    this.pendingSearch = null;
+    this.currentCb = null;
     if (this.worker && this.ready) {
       this.worker.postMessage('stop');
     }
-    this.currentCb = null;
   }
 }
 
