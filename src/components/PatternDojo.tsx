@@ -35,6 +35,7 @@ interface PatternDojoProps {
   reviews: Record<string, ReviewRecord>;
   aiConfig: AIConfig;
   humanFixableOnly: boolean;
+  customQueueLabel?: string | null;
   onToggleHumanFixable: () => void;
   onRecordReview: (record: ReviewRecord) => void;
   onJumpToPuzzle: (puzzle: Puzzle) => void;
@@ -64,6 +65,7 @@ export function PatternDojo({
   reviews,
   aiConfig,
   humanFixableOnly,
+  customQueueLabel,
   onToggleHumanFixable,
   onRecordReview,
   onJumpToPuzzle,
@@ -378,7 +380,7 @@ export function PatternDojo({
                 : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
             }`}
           >
-            {mode === 'blind_fsrs' ? 'Blind Interleaved FSRS' : 'Blocked Immersion'}
+            {customQueueLabel || (mode === 'blind_fsrs' ? 'Blind Interleaved FSRS' : 'Blocked Immersion')}
           </span>
           <span className="text-xs font-medium text-slate-300 hidden sm:inline">
             {hideArchetypeName ? 'Pattern Hidden — Spot It Cold' : pattern?.short_name}
