@@ -26,7 +26,11 @@ export function App() {
   const [selectedCluster, setSelectedCluster] = useState<number | null>(null);
   const [humanFixableOnly, setHumanFixableOnly] = useState(true);
   const [priorityFrontPuzzle, setPriorityFrontPuzzle] = useState<Puzzle | null>(null);
-  const [customDrill, setCustomDrill] = useState<{ label: string; puzzles: Puzzle[] } | null>(null);
+  const [customDrill, setCustomDrill] = useState<{
+    label: string;
+    puzzles: Puzzle[];
+    preserveAll?: boolean;
+  } | null>(null);
   const [aiConfig, setAiConfig] = useState<AIConfig>(() => loadAIConfig());
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -54,9 +58,10 @@ export function App() {
 
   const dojoQueue = useMemo(() => {
     if (customDrill) {
-      const filtered = humanFixableOnly
-        ? customDrill.puzzles.filter((p) => p.maia_human_spots_best >= 0.55)
-        : customDrill.puzzles;
+      const filtered =
+        !customDrill.preserveAll && humanFixableOnly
+          ? customDrill.puzzles.filter((p) => p.maia_human_spots_best >= 0.55)
+          : customDrill.puzzles;
       const list = filtered.length > 0 ? filtered : customDrill.puzzles;
       if (priorityFrontPuzzle) {
         return [priorityFrontPuzzle, ...list.filter((p) => p.id !== priorityFrontPuzzle.id)];
@@ -96,9 +101,10 @@ export function App() {
   const handleStartCustomDrill = (
     label: string,
     filteredPuzzles: Puzzle[],
-    startPuzzle?: Puzzle
+    startPuzzle?: Puzzle,
+    preserveAll?: boolean
   ) => {
-    setCustomDrill({ label, puzzles: filteredPuzzles });
+    setCustomDrill({ label, puzzles: filteredPuzzles, preserveAll });
     setPriorityFrontPuzzle(startPuzzle ?? null);
     setDojoMode('blocked');
     setSelectedCluster(null);
@@ -189,6 +195,7 @@ export function App() {
             reviews={reviews}
             onStartBlocked={handleStartBlocked}
             onStartBlindFsrs={handleStartBlindFsrs}
+            onStartCustomDrill={handleStartCustomDrill}
           />
         )}
 

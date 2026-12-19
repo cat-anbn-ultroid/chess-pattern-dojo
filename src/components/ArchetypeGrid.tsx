@@ -1,6 +1,20 @@
-import { Flame, Brain, Target, Play, Shuffle, CheckCircle2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  Flame,
+  Brain,
+  Target,
+  Play,
+  Shuffle,
+  CheckCircle2,
+  Clock,
+  History,
+  X,
+  ChevronRight,
+  ExternalLink,
+} from 'lucide-react';
 import type { PatternArchetype, Puzzle, ReviewRecord } from '../types';
 import { computeClusterMastery } from '../lib/fsrsStore';
+import { getChessComAnalysisUrl } from '../lib/chessCom';
 
 interface ArchetypeGridProps {
   patterns: PatternArchetype[];
@@ -8,6 +22,42 @@ interface ArchetypeGridProps {
   reviews: Record<string, ReviewRecord>;
   onStartBlocked: (clusterId: number) => void;
   onStartBlindFsrs: () => void;
+  onStartCustomDrill: (
+    label: string,
+    filteredPuzzles: Puzzle[],
+    startPuzzle?: Puzzle,
+    preserveAll?: boolean
+  ) => void;
+}
+
+interface ReviewedPuzzleItem {
+  puzzle: Puzzle;
+  review: ReviewRecord;
+}
+
+function formatDueBadge(dueIso: string, nowMs: number): { label: string; isDue: boolean } {
+  const diffMs = new Date(dueIso).getTime() - nowMs;
+  if (diffMs <= 0) {
+    const overdueMins = Math.floor(Math.abs(diffMs) / 60000);
+    if (overdueMins < 60) return { label: 'Due now', isDue: true };
+    const overdueHrs = Math.floor(overdueMins / 60);
+    if (overdueHrs < 24) return { label: `Overdue ${overdueHrs}h`, isDue: true };
+    return { label: `Overdue ${Math.floor(overdueHrs / 24)}d`, isDue: true };
+  }
+  const mins = Math.max(1, Math.round(diffMs / 60000));
+  if (mins < 60) return { label: `Due in ${mins}m`, isDue: false };
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return { label: `Due in ${hrs}h`, isDue: false };
+  const days = Math.round(hrs / 24);
+  return { label: `Due in ${days}d`, isDue: false };
+}
+
+function formatSolveMs(ms: number | null): string | null {
+  if (ms === null || Number.isNaN(ms)) return null;
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
+  const m = Math.floor(ms / 60000);
+  const s = Math.round((ms % 60000) / 1000);
+  return `${m}m ${s}s`;
 }
 
 export function ArchetypeGrid({
@@ -16,11 +66,60 @@ export function ArchetypeGrid({
   reviews,
   onStartBlocked,
   onStartBlindFsrs,
+  onStartCustomDrill,
 }: ArchetypeGridProps) {
+  const [drawerTab, setDrawerTab] = useState<'due' | 'drilled' | null>(null);
+  const [showAllRows, setShowAllRows] = useState(false);
+
+  const nowMs = Date.now();
   const totalHumanFixable = puzzles.filter((p) => p.maia_human_spots_best >= 0.55).length;
-  const totalReviewed = Object.keys(reviews).length;
-  const totalDue = Object.values(reviews).filter((r) => new Date(r.due).getTime() <= Date.now()).length;
   const maxLeak = Math.max(1, ...patterns.map((p) => p.elo_leak_score));
+
+  const patternsMap = useMemo(() => {
+    const m = new Map<number, PatternArchetype>();
+    for (const pat of patterns) m.set(pat.cluster_id, pat);
+    return m;
+  }, [patterns]);
+
+  const { dueItems, drilledItems } = useMemo(() => {
+    const pMap = new Map<string, Puzzle>();
+    for (const p of puzzles) pMap.set(p.id, p);
+
+    const due: ReviewedPuzzleItem[] = [];
+    const drilled: ReviewedPuzzleItem[] = [];
+
+    for (const rev of Object.values(reviews)) {
+      const puz = pMap.get(rev.puzzle_id);
+      if (!puz) continue;
+      const item = { puzzle: puz, review: rev };
+      drilled.push(item);
+      if (new Date(rev.due).getTime() <= nowMs) {
+        due.push(item);
+      }
+    }
+
+    // Oldest due first
+    due.sort((a, b) => new Date(a.review.due).getTime() - new Date(b.review.due).getTime());
+    // Most recently practiced first
+    drilled.sort((a, b) => {
+      const ta = a.review.last_review ? new Date(a.review.last_review).getTime() : 0;
+      const tb = b.review.last_review ? new Date(b.review.last_review).getTime() : 0;
+      return tb - ta;
+    });
+
+    return { dueItems: due, drilledItems: drilled };
+  }, [puzzles, reviews, nowMs]);
+
+  const totalDue = dueItems.length;
+  const totalReviewed = drilledItems.length;
+
+  const activeItems = drawerTab === 'due' ? dueItems : drawerTab === 'drilled' ? drilledItems : [];
+  const visibleItems = showAllRows ? activeItems : activeItems.slice(0, 20);
+
+  const toggleDrawer = (target: 'due' | 'drilled') => {
+    setShowAllRows(false);
+    setDrawerTab((prev) => (prev === target ? null : target));
+  };
 
   return (
     <div className="space-y-6">
@@ -41,15 +140,43 @@ export function ArchetypeGrid({
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-            <div className="grid grid-cols-2 gap-3 px-4 py-3 rounded-xl bg-[#0B0E14]/70 border border-slate-800/80 text-center">
-              <div>
-                <div className="font-mono-chess text-lg font-bold text-amber-400">{totalDue}</div>
-                <div className="text-[11px] text-slate-400 uppercase tracking-wider">Due Today</div>
-              </div>
-              <div>
-                <div className="font-mono-chess text-lg font-bold text-emerald-400">{totalReviewed}</div>
-                <div className="text-[11px] text-slate-400 uppercase tracking-wider">Drilled</div>
-              </div>
+            {/* Clickable Due Today / Drilled Pill */}
+            <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-xl bg-[#0B0E14]/80 border border-slate-800/90 text-center">
+              <button
+                type="button"
+                onClick={() => toggleDrawer('due')}
+                title="View and drill puzzles due today"
+                className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer border ${
+                  drawerTab === 'due'
+                    ? 'bg-amber-500/15 border-amber-400/60 shadow-inner'
+                    : 'border-transparent hover:bg-slate-800/70 hover:border-slate-700'
+                }`}
+              >
+                <div className="font-mono-chess text-lg font-bold text-amber-400 leading-tight">
+                  {totalDue}
+                </div>
+                <div className="text-[11px] text-slate-300 uppercase tracking-wider mt-0.5">
+                  Due Today
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleDrawer('drilled')}
+                title="View and re-drill practiced puzzles"
+                className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer border ${
+                  drawerTab === 'drilled'
+                    ? 'bg-emerald-500/15 border-emerald-400/60 shadow-inner'
+                    : 'border-transparent hover:bg-slate-800/70 hover:border-slate-700'
+                }`}
+              >
+                <div className="font-mono-chess text-lg font-bold text-emerald-400 leading-tight">
+                  {totalReviewed}
+                </div>
+                <div className="text-[11px] text-slate-300 uppercase tracking-wider mt-0.5">
+                  Drilled
+                </div>
+              </button>
             </div>
 
             <button
@@ -61,6 +188,205 @@ export function ArchetypeGrid({
             </button>
           </div>
         </div>
+
+        {/* Expandable Due Today / Drilled Inspector Drawer */}
+        {drawerTab && (
+          <div className="mt-5 pt-5 border-t border-slate-800/90 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerTab('due');
+                    setShowAllRows(false);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                    drawerTab === 'due'
+                      ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
+                      : 'bg-[#0B0E14] border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Due Today ({totalDue})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerTab('drilled');
+                    setShowAllRows(false);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                    drawerTab === 'drilled'
+                      ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                      : 'bg-[#0B0E14] border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <History className="w-3.5 h-3.5" />
+                  <span>Drilled History ({totalReviewed})</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {activeItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onStartCustomDrill(
+                        drawerTab === 'due'
+                          ? `Due Today (${dueItems.length})`
+                          : `Drilled Review (${drilledItems.length})`,
+                        activeItems.map((i) => i.puzzle),
+                        undefined,
+                        true
+                      )
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      drawerTab === 'due'
+                        ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                        : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                    }`}
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>
+                      {drawerTab === 'due'
+                        ? `Drill All ${dueItems.length} Due Now`
+                        : `Re-Drill All ${drilledItems.length} Practiced`}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setDrawerTab(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                  title="Close panel"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {activeItems.length === 0 ? (
+              <div className="rounded-xl bg-[#0B0E14]/80 border border-slate-800/80 p-6 text-center space-y-2">
+                <p className="text-sm text-slate-300 font-medium">
+                  {drawerTab === 'due'
+                    ? 'All caught up — zero reviews due right now!'
+                    : 'No puzzles drilled yet.'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  Start a Blocked Drill or the Blind FSRS Queue to build your spaced-repetition schedule.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1">
+                  {visibleItems.map(({ puzzle, review }) => {
+                    const pat = patternsMap.get(puzzle.cluster_id);
+                    const dueInfo = formatDueBadge(review.due, nowMs);
+                    const solveStr = formatSolveMs(review.last_solve_ms);
+                    const chessCom = getChessComAnalysisUrl(puzzle);
+                    const isMastered = review.state === 2 && review.stability >= 3;
+
+                    return (
+                      <div
+                        key={puzzle.id}
+                        className="flex items-center gap-2 rounded-xl bg-[#0B0E14]/85 border border-slate-800/90 hover:border-emerald-500/40 px-3 py-2.5 transition-colors"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onStartCustomDrill(
+                              drawerTab === 'due'
+                                ? `Due Today (${dueItems.length})`
+                                : `Drilled Review (${drilledItems.length})`,
+                              activeItems.map((i) => i.puzzle),
+                              puzzle,
+                              true
+                            )
+                          }
+                          className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono-chess text-xs">
+                                <span className="text-rose-400 line-through mr-1.5">
+                                  {puzzle.move_played_san}
+                                </span>
+                                <span className="text-emerald-400 font-semibold">
+                                  {puzzle.best_move_san}
+                                </span>
+                              </span>
+                              <span className="font-mono-chess text-[10px] text-slate-500">
+                                Game #{puzzle.game_idx}
+                              </span>
+                              <span
+                                className={`font-mono-chess text-[10px] px-1.5 py-0.5 rounded ${
+                                  dueInfo.isDue
+                                    ? 'bg-amber-500/15 text-amber-300'
+                                    : isMastered
+                                      ? 'bg-emerald-500/15 text-emerald-300'
+                                      : 'bg-slate-800 text-slate-400'
+                                }`}
+                              >
+                                {dueInfo.label}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5 truncate">
+                              <span className="truncate">{pat?.short_name || puzzle.phase}</span>
+                              <span>·</span>
+                              <span className="font-mono-chess shrink-0">
+                                {review.reps}x{review.lapses > 0 ? ` (${review.lapses}L)` : ''}
+                              </span>
+                              {solveStr && (
+                                <>
+                                  <span>·</span>
+                                  <span className="font-mono-chess text-sky-400 shrink-0">
+                                    {solveStr}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="font-mono-chess text-xs font-semibold text-rose-400">
+                              -{puzzle.wdl_drop}%
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
+                          </div>
+                        </button>
+
+                        <a
+                          href={chessCom.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={`Open Game #${puzzle.game_idx} on Chess.com Analysis`}
+                          className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#81B64C]/12 border border-[#81B64C]/30 hover:bg-[#81B64C]/25 text-[#A7DB6F] text-[10px] font-semibold transition-colors"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {activeItems.length > 20 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllRows((v) => !v)}
+                    className="w-full py-1.5 text-xs text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                  >
+                    {showAllRows
+                      ? 'Show fewer'
+                      : `Show all ${activeItems.length} puzzles`}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 12 Archetype Cards */}
