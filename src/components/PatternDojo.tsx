@@ -18,12 +18,14 @@ import {
   Cpu,
   Play,
   ArrowLeft,
+  ExternalLink,
 } from 'lucide-react';
 import { DojoBoard } from './DojoBoard';
 import { GhostTwinsStrip } from './GhostTwinsStrip';
 import { sfx, setSoundMuted } from '../lib/sound';
 import { stockfishEngine } from '../lib/stockfish';
 import { fetchGroundedCoachExplanation } from '../lib/aiCoach';
+import { getChessComAnalysisUrl } from '../lib/chessCom';
 import { previewIntervals, schedulePuzzleReview, type FsrsGrade } from '../lib/fsrsStore';
 import type { AIConfig, DojoMode, EngineEval, PatternArchetype, Puzzle, ReviewRecord } from '../types';
 
@@ -225,6 +227,8 @@ export function PatternDojo({
       </div>
     );
   }
+
+  const chessCom = getChessComAnalysisUrl(puzzle);
 
   const handleUserMove = (orig: Key, dest: Key) => {
     if (status === 'solved') return;
@@ -477,6 +481,17 @@ export function PatternDojo({
             </div>
 
             <div className="flex items-center gap-2">
+              <a
+                href={chessCom.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[#81B64C]/15 border border-[#81B64C]/40 hover:bg-[#81B64C]/25 text-[#A7DB6F] transition-colors"
+                title="Open this game on Chess.com Analysis"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Analyze on Chess.com</span>
+              </a>
+
               <button
                 onClick={handleReplayBlunder}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 transition-colors cursor-pointer"
@@ -525,9 +540,9 @@ export function PatternDojo({
                   {puzzle.my_color} to move
                 </span>
               </div>
-              <span className="font-mono-chess text-xs text-slate-400">
+              <a href={chessCom.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono-chess text-xs text-slate-400 hover:text-[#A7DB6F] transition-colors" title="Open game on Chess.com Analysis"><span>
                 Game #{puzzle.game_idx} · Move {Math.ceil(puzzle.ply / 2)} · {idx + 1}/{queue.length}
-              </span>
+              </span><ExternalLink className="w-3 h-3" /></a>
             </div>
 
             {status === 'solving' && (
