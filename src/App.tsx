@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Settings, Sun, Moon, ArrowRight } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Settings, Sun, Moon, ArrowRight, Cloud, CloudOff } from 'lucide-react';
 import { ArchetypeGrid } from './components/ArchetypeGrid';
 import { PatternDojo } from './components/PatternDojo';
 import { AutopsyView } from './components/AutopsyView';
 import { SettingsModal } from './components/SettingsModal';
 import { SnowfallCanvas } from './components/SnowfallCanvas';
 import {
-  clearLocalReviews,
+  clearAllProgress,
   loadInitialDataset,
+  saveCloudConfig,
   saveReviewRecord,
+  saveSolvedPuzzleId,
+  syncProgressWithCloud,
+  type CloudSyncConfig,
 } from './lib/supabase';
 import { buildDojoQueue } from './lib/fsrsStore';
 import { loadAIConfig, saveAIConfig } from './lib/aiCoach';
@@ -17,18 +21,6 @@ import type { AIConfig, DojoMode, PatternArchetype, Puzzle, ReviewRecord, ThemeM
 type Tab = 'archetypes' | 'dojo' | 'autopsy';
 
 const THEME_STORAGE_KEY = 'ghodabkl_theme_v1';
-const SOLVED_STORAGE_KEY = 'ghodabkl_solved_puzzles_v1';
-
-function loadSavedSolvedIds(): string[] {
-  try {
-    const raw = localStorage.getItem(SOLVED_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
 
 export function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -41,10 +33,14 @@ export function App() {
   });
   const [loading, setLoading] = useState(true);
   const [dataSource, setDataSource] = useState<'supabase' | 'local'>('local');
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+
   const [patterns, setPatterns] = useState<PatternArchetype[]>([]);
   const [puzzles, setPuzzles] = useState<Puzzle[]>([]);
   const [reviews, setReviews] = useState<Record<string, ReviewRecord>>({});
-  const [extraSolvedIds, setExtraSolvedIds] = useState<string[]>(() => loadSavedSolvedIds());
+  const [extraSolvedIds, setExtraSolvedIds] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>('archetypes');
   const [dojoMode, setDojoMode] = useState<DojoMode>('blind_fsrs');
   const [selectedCluster, setSelectedCluster] = useState<number | null>(null);
@@ -59,20 +55,55 @@ export function App() {
   const [aiConfig, setAiConfig] = useState<AIConfig>(() => loadAIConfig());
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const lastAutoSyncRef = useRef<number>(0);
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
   useEffect(() => {
-    loadInitialDataset().then(({ patterns: pats, puzzles: puzs, reviews: revs, source }) => {
-      setPatterns(pats);
-      setPuzzles(puzs);
-      setReviews(revs);
-      setDataSource(source);
-      setLoading(false);
-    });
+    loadInitialDataset().then(
+      ({ patterns: pats, puzzles: puzs, reviews: revs, solvedIds: sIds, source, lastSyncedAt: ts, syncError: err }) => {
+        setPatterns(pats);
+        setPuzzles(puzs);
+        setReviews(revs);
+        setExtraSolvedIds(sIds);
+        setDataSource(source);
+        setLastSyncedAt(ts);
+        setSyncError(err);
+        lastAutoSyncRef.current = Date.now();
+        setLoading(false);
+      }
+    );
   }, []);
+
+  const runCloudSync = useCallback(async () => {
+    setSyncing(true);
+    const res = await syncProgressWithCloud();
+    setReviews(res.reviews);
+    setExtraSolvedIds(res.solvedIds);
+    setDataSource(res.source);
+    if (res.lastSyncedAt) setLastSyncedAt(res.lastSyncedAt);
+    setSyncError(res.error);
+    lastAutoSyncRef.current = Date.now();
+    setSyncing(false);
+  }, []);
+
+  // Auto-sync when returning to this tab (e.g. after solving puzzles on your phone/tablet) or reconnecting online
+  useEffect(() => {
+    const maybeSync = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastAutoSyncRef.current < 10000) return;
+      runCloudSync();
+    };
+    document.addEventListener('visibilitychange', maybeSync);
+    window.addEventListener('online', maybeSync);
+    return () => {
+      document.removeEventListener('visibilitychange', maybeSync);
+      window.removeEventListener('online', maybeSync);
+    };
+  }, [runCloudSync]);
 
   // Combined set of all remembered solved puzzles (both FSRS-reviewed and auto-marked on solve)
   const solvedIds = useMemo(() => {
@@ -84,15 +115,9 @@ export function App() {
   }, [extraSolvedIds, reviews]);
 
   const handleMarkSolved = useCallback((puzzleId: string) => {
-    setExtraSolvedIds((prev) => {
-      if (prev.includes(puzzleId)) return prev;
-      const next = [...prev, puzzleId];
-      try {
-        localStorage.setItem(SOLVED_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore quota errors
-      }
-      return next;
+    setExtraSolvedIds((prev) => (prev.includes(puzzleId) ? prev : [...prev, puzzleId]));
+    saveSolvedPuzzleId(puzzleId).then((synced) => {
+      if (synced) setLastSyncedAt(new Date().toISOString());
     });
   }, []);
 
@@ -173,8 +198,22 @@ export function App() {
 
   const handleRecordReview = (record: ReviewRecord) => {
     setReviews((prev) => ({ ...prev, [record.puzzle_id]: record }));
-    handleMarkSolved(record.puzzle_id);
-    saveReviewRecord(record);
+    setExtraSolvedIds((prev) => (prev.includes(record.puzzle_id) ? prev : [...prev, record.puzzle_id]));
+    saveReviewRecord(record).then((synced) => {
+      if (synced) setLastSyncedAt(new Date().toISOString());
+    });
+  };
+
+  const handleSaveCloud = async (cfg: CloudSyncConfig) => {
+    saveCloudConfig(cfg);
+    await runCloudSync();
+  };
+
+  const handleResetProgress = async () => {
+    await clearAllProgress();
+    setExtraSolvedIds([]);
+    setReviews({});
+    setLastSyncedAt(dataSource === 'supabase' ? new Date().toISOString() : null);
   };
 
   const backTargetTab = customDrill?.originTab === 'autopsy' ? 'autopsy' : 'archetypes';
@@ -212,7 +251,7 @@ export function App() {
             GhodaBKL.com
           </div>
           <p className="font-mono-chess text-xs text-[var(--ink-muted)]">
-            Loading 2,885 indexed positions...
+            Syncing cloud progress &amp; loading 2,885 positions...
           </p>
         </div>
       ) : (
@@ -224,13 +263,39 @@ export function App() {
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0" />
                 <span>759 MATCHED CHESS.COM GAMES · 2,885 POSITIONS · STOCKFISH 18 WASM + FSRS-5</span>
               </div>
-              <button
-                onClick={handleStartBlindFsrs}
-                className="hidden sm:inline-flex items-center gap-1 font-bold text-[var(--accent-text)] hover:underline cursor-pointer shrink-0"
-              >
-                <span>Open Blind Queue</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
+
+              <div className="flex items-center gap-3 shrink-0">
+                <button
+                  onClick={() => setSettingsOpen(true)}
+                  className={`inline-flex items-center gap-1 font-mono-chess text-[10px] font-bold cursor-pointer ${
+                    dataSource === 'supabase'
+                      ? 'text-[var(--success-text)]'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                  }`}
+                  title={
+                    dataSource === 'supabase'
+                      ? 'Progress synced across devices via Supabase'
+                      : 'Click to enable cross-device cloud sync'
+                  }
+                >
+                  {dataSource === 'supabase' ? (
+                    <Cloud className="w-3 h-3" />
+                  ) : (
+                    <CloudOff className="w-3 h-3" />
+                  )}
+                  <span className="hidden md:inline">
+                    {syncing ? 'SYNCING...' : dataSource === 'supabase' ? 'CLOUD SYNCED' : 'LOCAL ONLY'}
+                  </span>
+                </button>
+
+                <button
+                  onClick={handleStartBlindFsrs}
+                  className="hidden sm:inline-flex items-center gap-1 font-bold text-[var(--accent-text)] hover:underline cursor-pointer"
+                >
+                  <span>Open Blind Queue</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -389,16 +454,16 @@ export function App() {
             open={settingsOpen}
             aiConfig={aiConfig}
             dataSource={dataSource}
+            syncing={syncing}
+            lastSyncedAt={lastSyncedAt}
+            syncError={syncError}
             onSaveAI={(cfg) => {
               setAiConfig(cfg);
               saveAIConfig(cfg);
             }}
-            onResetProgress={() => {
-              clearLocalReviews();
-              localStorage.removeItem(SOLVED_STORAGE_KEY);
-              setExtraSolvedIds([]);
-              setReviews({});
-            }}
+            onSaveCloud={handleSaveCloud}
+            onSyncNow={runCloudSync}
+            onResetProgress={handleResetProgress}
             onClose={() => setSettingsOpen(false)}
           />
         </div>
